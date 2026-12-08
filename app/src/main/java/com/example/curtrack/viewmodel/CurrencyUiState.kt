@@ -1,5 +1,6 @@
-
 package com.example.curtrack.viewmodel
+
+import com.example.curtrack.model.CurrencyQuote
 
 data class CurrencyUiState(
     val isLoading: Boolean = false,
@@ -11,5 +12,19 @@ data class CurrencyUiState(
     val conversionResult: Double? = null,
     val lastUpdated: Long? = null,
     val errorMessage: String? = null,
-    val inputError: String? = null
+    val inputError: String? = null,
+    val quotes: Map<String, CurrencyQuote> = emptyMap(),
+    val tryQuotes: Map<String, CurrencyQuote> = emptyMap(),
+    val isRefreshing: Boolean = false,
+    val isFromCache: Boolean = false,
+    val supportedCurrencies: List<String> = listOf(
+        "USD",
+        "TRY",
+        "EUR",
+        "GBP",
+        "JPY",
+        "CHF",
+        "CAD",
+        "AUD"
+    )
 )

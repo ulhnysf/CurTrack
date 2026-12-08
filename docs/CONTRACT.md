@@ -1,4 +1,4 @@
-﻿# CurTrack - Ortak Proje Sözleşmesi v1.0
+# CurTrack - Ortak Proje Sözleşmesi v1.1
 
 ## 1. Proje bilgileri
 
@@ -8,6 +8,7 @@
 - Programlama dili: Kotlin
 - Arayüz: Jetpack Compose + Material 3
 - GitHub: ulhnysf/CurTrack
+- API sağlayıcısı: biquote
 
 ## 2. Çalışma dalları
 
@@ -25,21 +26,115 @@
 - Jetpack Compose
 - Döviz takip ekranı
 - Döviz çevirici ekranı
+- Alış ve satış fiyatlarının gösterilmesi
+- Orta fiyatın gösterilmesi
+- Günlük değişim göstergeleri
+- Piyasa durumu göstergeleri
+- Veri zamanı ve eskimiş veri uyarıları
+- Yüklenme ve yenileme göstergeleri
+- Önbellek ve hata durumlarının gösterilmesi
+- Veri sağlayıcısının gösterilmesi
 - Tema ve navigasyon
 - Arayüz testleri
 
 ### 2. kişi
 
-- API seçimi ve entegrasyonu
+- biquote API entegrasyonu
 - Retrofit, OkHttp ve Gson
-- Veri modelleri
+- API yanıt modelleri
+- Veri doğrulama
 - Repository
-- Döviz hesaplama algoritması
+- Kur normalizasyonu
+- Çapraz kur hesaplamaları
+- Döviz dönüştürme algoritması
 - ViewModel ve StateFlow
+- Otomatik ve manuel yenileme
+- Çevrimdışı önbellek
 - Hata yönetimi
 - Birim testleri
 
-## 4. Ortak veri modeli
+## 4. Desteklenen para birimleri
+
+Başlangıçta desteklenecek para birimleri:
+
+- USD: Amerikan doları
+- TRY: Türk lirası
+- EUR: Euro
+- GBP: İngiliz sterlini
+- JPY: Japon yeni
+- CHF: İsviçre frangı
+- CAD: Kanada doları
+- AUD: Avustralya doları
+
+Diğer para birimleri veri doğruluğu ve kapsam
+kontrollerinden sonra eklenebilir.
+
+INR, EGP ve RUB mevcut kapsamın dışındadır.
+
+## 5. API yapılandırması
+
+- Sağlayıcı: biquote
+- Base URL: https://biquote.io/
+- Toplu veri endpoint: api/latest
+- HTTP metodu: GET
+- Veri formatı: JSON
+- API anahtarı: Gerekmez
+- Bağlantı yöntemi: REST + Retrofit
+- Otomatik yenileme hedefi: 10 saniye
+- Manuel yenileme: Desteklenir
+
+Başlangıçta sorgulanacak pariteler:
+
+- USDTRY
+- EURUSD
+- GBPUSD
+- USDJPY
+- USDCHF
+- USDCAD
+- AUDUSD
+- EURTRY
+- GBPTRY
+
+Otomatik sorgulama yalnızca uygulama ön plandayken
+çalışır. Arka planda durdurulur.
+
+Aynı anda birden fazla yenileme isteği başlatılmaz.
+Başarısız isteklerde kontrollü yeniden deneme yapılır.
+
+Gerçek veri güncelleme sıklığı piyasa koşullarına
+ve veri sağlayıcısına bağlıdır.
+
+## 6. Ortak veri modeli - CurrencyQuote
+
+Dosya: model/CurrencyQuote.kt
+
+- symbol: String
+- baseCurrency: String
+- quoteCurrency: String
+- mid: Double
+- lastUpdated: Long
+- bid: Double?
+- ask: Double?
+- high: Double?
+- low: Double?
+- dayChangePercent: Double?
+- direction: String?
+- marketState: String
+- isStale: Boolean
+- source: String?
+- isDerived: Boolean
+
+Fiyatlar bir birim temel para biriminin karşıt
+para birimi cinsinden değerini ifade eder.
+
+lastUpdated, Unix saniye cinsindedir.
+
+Bilinmeyen isteğe bağlı alanlar null olarak tutulur.
+Eksik istatistikler yapay değerlerle doldurulmaz.
+
+Piyasa durumu open, closed veya unknown olabilir.
+
+## 7. Ortak arayüz veri modeli - CurrencyUiState
 
 Dosya: viewmodel/CurrencyUiState.kt
 
@@ -53,21 +148,89 @@ Dosya: viewmodel/CurrencyUiState.kt
 - lastUpdated: Long?
 - errorMessage: String?
 - inputError: String?
+- quotes: Map<String, CurrencyQuote>
+- tryQuotes: Map<String, CurrencyQuote>
+- isRefreshing: Boolean
+- isFromCache: Boolean
+- supportedCurrencies: List<String>
 
-## 5. Veri kuralları
+## 8. Veri ve hesaplama kuralları
 
-- rates: USD bazına normalize edilmiş döviz kurları.
+- quotes: Sağlayıcıdan alınan orijinal pariteler.
+- quotes anahtarları: USDTRY, EURUSD gibi semboller.
+- tryQuotes: TRY karşılığı gösterilecek kur modelleri.
+- tryQuotes anahtarları: USD, EUR, GBP gibi para kodları.
 - tryRates: Bir birim yabancı paranın TRY karşılığı.
-- lastUpdated: Sağlayıcının veri güncelleme zamanı,
-  Unix saniye cinsinden. Bilinmiyorsa null.
-- errorMessage: Ağ ve veri hataları.
-- inputError: Kullanıcı girdisi hataları.
-- Miktar veya para birimleri değiştiğinde
-  önceki dönüşüm sonucu temizlenir.
-- Kur verileri yenilendiğinde eski sonuç temizlenir.
-- Arayüz doğrudan API isteği veya kur hesabı yapmaz.
+- rates: USD bazına normalize edilmiş orta fiyatlar.
+- rates içerisinde USD değeri 1.0 olmalıdır.
+- TRY bazındaki hesaplamalarda TRY değeri 1.0 kabul edilir.
 
-## 6. CurrencyViewModel sözleşmesi
+Doğrudan TRY paritesi mevcut ve geçerliyse tercih edilir.
+
+Doğrudan TRY paritesi yoksa USD üzerinden çapraz
+kur hesaplanır ve isDerived true olarak işaretlenir.
+
+Döviz takip ve çevirici ekranlarının tutarlı olması için
+rates değerleri seçilen ortak TRY orta fiyatlarından
+normalize edilir.
+
+Orijinal sağlayıcı pariteleri quotes alanında korunur.
+
+Döviz dönüştürme formülü:
+
+result = amount / rates[fromCurrency] * rates[toCurrency]
+
+Aynı para birimine dönüşümde sonuç girilen miktardır.
+
+Döviz dönüşümünde orta fiyat kullanılır.
+Sonuçlar gösterge niteliğindedir.
+
+Sıfır, negatif, NaN veya sonsuz kur değerleri kullanılmaz.
+
+Geçersiz veya eksik veri sessizce geçerli kabul edilmez.
+
+Türetilmiş paritelerde alış ve satış değerleri yalnızca
+gerekli geçerli fiyatlar mevcutsa hesaplanır.
+
+Türetilmiş pariteler için bilinmeyen günlük yüksek,
+düşük ve değişim değerleri null olarak bırakılır.
+
+## 9. Veri zamanı ve hata yönetimi
+
+API yanıtındaki UTC timestamp alanı esas alınır.
+
+Saat dilimi içermeyen time alanı kullanılmaz.
+
+CurrencyQuote.lastUpdated ilgili paritenin veri zamanıdır.
+
+Türetilmiş paritenin zamanı, hesaplamada kullanılan
+paritelerin en eski veri zamanıdır.
+
+CurrencyUiState.lastUpdated, gösterilen kur tablosunda
+kullanılan en eski veri zamanıdır. Arayüz bu zamanı
+bütün paritelerin ortak güncellenme anı olarak sunmaz.
+
+isLoading ilk yükleme durumunu ifade eder.
+
+isRefreshing mevcut veriler yenilenirken kullanılır.
+
+isFromCache önbellekteki verilerin kullanıldığını belirtir.
+
+isStale sağlayıcının eskimiş veri işaretini veya
+uygulamanın tespit ettiği eskimiş veri durumunu gösterir.
+
+Kapalı piyasalarda son geçerli fiyat gösterilebilir.
+Piyasanın kapalı olduğu kullanıcıya belirtilir.
+
+Başarısız yenilemede son geçerli veriler korunur.
+
+İnternet bağlantısı yoksa mevcut önbellek kullanılır.
+
+errorMessage ağ, API ve veri hatalarını ifade eder.
+
+inputError kullanıcı girdisi hatalarını ifade eder.
+
+## 10. CurrencyViewModel sözleşmesi
 
 - uiState: StateFlow<CurrencyUiState>
 - loadRates()
@@ -76,11 +239,24 @@ Dosya: viewmodel/CurrencyUiState.kt
 - selectToCurrency(code: String)
 - swapCurrencies()
 - convert()
+- startAutoRefresh()
+- stopAutoRefresh()
 - Factory: ViewModelProvider.Factory
 
-İki ekran aynı ViewModel nesnesini kullanacaktır.
+İki ekran aynı ViewModel nesnesini kullanır.
 
-## 7. Arayüz sözleşmesi
+Otomatik yenileme uygulama yaşam döngüsüyle yönetilir.
+
+Miktar veya para birimi değiştiğinde önceki dönüşüm
+sonucu temizlenir.
+
+Kur verileri otomatik veya manuel yenilendiğinde
+mevcut geçerli dönüşüm sonucu yeniden hesaplanır.
+
+Kullanıcının miktar ve para birimi seçimleri yenileme
+sırasında korunur.
+
+## 11. Arayüz sözleşmesi
 
 - RatesScreen(state, onRefresh)
 - ConverterScreen(state, onAmount, onFrom, onTo,
@@ -88,37 +264,66 @@ Dosya: viewmodel/CurrencyUiState.kt
 - AppNavigation(state, onRefresh, onAmount, onFrom,
   onTo, onSwap, onConvert)
 
+Arayüz doğrudan API isteği veya kur hesabı yapmaz.
+
+Arayüz, CurrencyUiState üzerinden beslenir.
+
+Döviz takip ekranında tryQuotes esas alınır.
+
+Döviz çevirici ekranında supportedCurrencies kullanılır.
+Kur verisi bulunmayan seçimlerde hata durumu gösterilir.
+
+Alış, satış, orta fiyat, değişim yüzdesi, piyasa durumu
+ve veri zamanı mevcut olduğunda gösterilir.
+
+Eksik değerler sıfır olarak gösterilmez.
+
 Arayüz geliştirme sırasında örnek veriler kullanılabilir.
 Gerçek ViewModel hazır olduğunda entegrasyon yapılır.
 
-## 8. API kararı
+## 12. Veri kaynağı ve kullanım koşulları
 
-- API sağlayıcısı: Henüz kesinleşmedi.
-- Veri güncelleme sıklığı: Henüz kesinleşmedi.
-- Otomatik sorgulama sıklığı: Henüz kesinleşmedi.
-- Saniyelik güncelleme zorunlu değildir.
-- API seçimi 2. kişinin sorumluluğundadır.
-- Sağlayıcıya özel veri yapıları arayüzden gizlenir.
-- Arayüz mevcut CurrencyUiState sözleşmesini kullanır.
-- API anahtarları GitHub'a yüklenmez.
-- Veri sağlayıcısının kullanım koşullarına uyulur.
+Veri sağlayıcısı kullanıcıya gösterilir.
 
-## 9. GitHub çalışma kuralları
+Sağlayıcı bağlantısı: https://biquote.io/
+
+Gösterilen fiyatların bilgilendirme amaçlı olduğu
+belirtilir.
+
+Veri sağlayıcısının ve üçüncü taraf kaynakların
+kullanım koşullarına uyulur.
+
+Nihai dağıtım öncesinde kullanım izinleri kontrol edilir.
+
+API anahtarları veya gizli bilgiler GitHub'a yüklenmez.
+
+## 13. Ek özellikler
+
+Temel özellikler tamamlandıktan sonra değerlendirilecekler:
+
+- Geçmiş kur grafikleri
+- Favori para birimleri
+- Para birimi arama
+- Dönüşüm geçmişi
+- Gelişmiş tema seçenekleri
+
+## 14. GitHub çalışma kuralları
 
 - Her geliştirici kendi feature dalında çalışır.
 - main dalına doğrudan geliştirme yapılmaz.
 - Ortak değişiklikler Pull Request ile develop'a alınır.
 - Push öncesinde derleme ve ilgili testler yapılır.
-- Ortak dosyalar değiştirilmeden önce ekip bilgilendirilir.
+- Ortak dosya değişiklikleri ekip ile paylaşılır.
 - Git çakışması oluşursa sonraki işlemlere geçilmez.
 
-## 10. Dokümantasyon ve iletişim
+## 15. Dokümantasyon ve iletişim
 
 - CONTRACT.md: Ortak teknik sözleşme
 - PROJECT_STATUS.md: Güncel proje durumu
 - CHANGELOG.md: Önemli değişiklikler
 
-PDF rehberleri eğitim ve uygulama kılavuzudur.
+PDF rehberleri uygulama kılavuzudur.
+
 Güncel ve onaylanmış CONTRACT.md teknik kararlarda
 esas alınır.
 
