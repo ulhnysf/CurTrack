@@ -4,6 +4,8 @@ import com.example.curtrack.data.model.RateSnapshot
 import com.example.curtrack.data.remote.BiquoteApi
 import com.example.curtrack.data.remote.RetrofitInstance
 import com.example.curtrack.domain.QuoteNormalizer
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
@@ -19,6 +21,28 @@ class CurrencyRepository(
 
     private var lastSnapshot: RateSnapshot? = null
 
+    private fun validateProgress(
+        previous: RateSnapshot?,
+        candidate: RateSnapshot
+    ) {
+
+        if (previous == null) {
+            return
+        }
+
+        for ((code, oldQuote) in previous.tryQuotes) {
+
+            val newQuote = candidate.tryQuotes[code]
+                ?: error("Required currency missing: $code")
+
+            check(
+                newQuote.lastUpdated >= oldQuote.lastUpdated
+            ) {
+                "Older quote received for $code"
+            }
+        }
+    }
+
     suspend fun refresh(): RateSnapshot {
 
         return mutex.withLock {
@@ -31,6 +55,13 @@ class CurrencyRepository(
                 response,
                 clock()
             )
+
+            validateProgress(
+                previous = lastSnapshot,
+                candidate = snapshot
+            )
+
+            currentCoroutineContext().ensureActive()
 
             lastSnapshot = snapshot
 
