@@ -25,6 +25,7 @@ import retrofit2.HttpException
 import retrofit2.Response
 import java.io.IOException
 import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CurrencyViewModelTest {
@@ -93,7 +94,7 @@ class CurrencyViewModelTest {
 
             try {
 
-                delay(responseDelay)
+                delay(responseDelay.milliseconds)
 
                 failure?.let { throw it }
 
@@ -168,7 +169,7 @@ class CurrencyViewModelTest {
         assertTrue(vm.uiState.value.isLoading)
         assertFalse(vm.uiState.value.isRefreshing)
 
-        advanceTimeBy(2000L)
+        advanceTimeBy(2000L.milliseconds)
 
         runCurrent()
 
@@ -209,7 +210,7 @@ class CurrencyViewModelTest {
         assertFalse(vm.uiState.value.isLoading)
         assertTrue(vm.uiState.value.isRefreshing)
 
-        advanceTimeBy(2000L)
+        advanceTimeBy(2000L.milliseconds)
 
         runCurrent()
 
@@ -427,13 +428,13 @@ class CurrencyViewModelTest {
 
         assertEquals(1, api.callCount)
 
-        advanceTimeBy(9999L)
+        advanceTimeBy(9999L.milliseconds)
 
         runCurrent()
 
         assertEquals(1, api.callCount)
 
-        advanceTimeBy(1L)
+        advanceTimeBy(1L.milliseconds)
 
         runCurrent()
 
@@ -462,7 +463,7 @@ class CurrencyViewModelTest {
 
         assertEquals(1, api.callCount)
 
-        advanceTimeBy(1000L)
+        advanceTimeBy(1000L.milliseconds)
 
         vm.loadRates()
 
@@ -471,7 +472,7 @@ class CurrencyViewModelTest {
         assertEquals(1, api.callCount)
         assertEquals(1, api.maxActiveRequests)
 
-        advanceTimeBy(1000L)
+        advanceTimeBy(1000L.milliseconds)
 
         runCurrent()
 
@@ -504,7 +505,7 @@ class CurrencyViewModelTest {
         assertFalse(vm.uiState.value.isLoading)
         assertFalse(vm.uiState.value.isRefreshing)
 
-        advanceTimeBy(60_000L)
+        advanceTimeBy(60_000L.milliseconds)
 
         runCurrent()
 
@@ -530,7 +531,7 @@ class CurrencyViewModelTest {
 
         runCurrent()
 
-        advanceTimeBy(2000L)
+        advanceTimeBy(2000L.milliseconds)
 
         runCurrent()
 
@@ -569,13 +570,13 @@ class CurrencyViewModelTest {
 
         assertEquals(1, api.callCount)
 
-        advanceTimeBy(9999L)
+        advanceTimeBy(9999L.milliseconds)
 
         runCurrent()
 
         assertEquals(1, api.callCount)
 
-        advanceTimeBy(1L)
+        advanceTimeBy(1L.milliseconds)
 
         runCurrent()
 
@@ -632,7 +633,7 @@ class CurrencyViewModelTest {
 
             runCurrent()
 
-            advanceTimeBy(121_000L)
+            advanceTimeBy(121_000L.milliseconds)
 
             runCurrent()
 
@@ -646,7 +647,7 @@ class CurrencyViewModelTest {
 
             api.failure = null
 
-            advanceTimeBy(59_000L)
+            advanceTimeBy(59_000L.milliseconds)
 
             runCurrent()
 

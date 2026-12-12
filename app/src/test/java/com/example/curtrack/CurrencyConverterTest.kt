@@ -117,7 +117,7 @@ class CurrencyConverterTest {
     fun convert_rejectsMissingOrInvalidRates() {
 
         val invalidTables = listOf(
-            emptyMap<String, Double>(),
+            emptyMap(),
             rates - "TRY",
             rates + ("TRY" to 0.0),
             rates + ("TRY" to -1.0),

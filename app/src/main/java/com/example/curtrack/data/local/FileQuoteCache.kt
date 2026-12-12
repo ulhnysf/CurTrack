@@ -67,7 +67,7 @@ class FileQuoteCache(
 
                 ensureActive()
 
-                gson.fromJson<Map<String, BiquoteQuoteDto?>?>(
+                gson.fromJson(
                     json,
                     quoteMapType
                 )

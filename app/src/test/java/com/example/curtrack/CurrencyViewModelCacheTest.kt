@@ -15,6 +15,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.IOException
 import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CurrencyViewModelCacheTest {
@@ -96,7 +97,7 @@ class CurrencyViewModelCacheTest {
 
             callCount++
 
-            delay(responseDelay)
+            delay(responseDelay.milliseconds)
 
             failure?.let { throw it }
 

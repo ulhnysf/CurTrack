@@ -4,7 +4,6 @@ import com.example.curtrack.data.model.BiquoteQuoteDto
 import com.example.curtrack.data.remote.BiquoteApi
 import com.example.curtrack.data.repository.CurrencyRepository
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
@@ -13,7 +12,6 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.time.Instant
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class CurrencyRepositoryIntegrityTest {
 
     private val now = Instant.parse(

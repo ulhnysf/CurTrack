@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import retrofit2.HttpException
 import java.io.IOException
 import java.time.Instant
+import kotlin.time.Duration.Companion.milliseconds
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 
@@ -510,7 +511,7 @@ class CurrencyViewModel(
 
                     updateCachedAge()
 
-                    delay(minOf(wait, 1000L))
+                    delay(minOf(wait, 1000L).milliseconds)
 
                     continue
                 }
@@ -523,7 +524,7 @@ class CurrencyViewModel(
 
                 } else {
 
-                    delay(1000L)
+                    delay(1000L.milliseconds)
                 }
             }
         }
