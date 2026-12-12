@@ -1,9 +1,12 @@
 package com.example.curtrack.data.repository
 
+import com.example.curtrack.data.local.QuoteCache
+import com.example.curtrack.data.model.BiquoteQuoteDto
 import com.example.curtrack.data.model.RateSnapshot
 import com.example.curtrack.data.remote.BiquoteApi
 import com.example.curtrack.data.remote.RetrofitInstance
 import com.example.curtrack.domain.QuoteNormalizer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
@@ -12,6 +15,7 @@ import java.time.Instant
 
 class CurrencyRepository(
     private val api: BiquoteApi = RetrofitInstance.api,
+    private val cache: QuoteCache? = null,
     private val clock: () -> Long = {
         Instant.now().epochSecond
     }
@@ -20,6 +24,44 @@ class CurrencyRepository(
     private val mutex = Mutex()
 
     private var lastSnapshot: RateSnapshot? = null
+
+    private var cacheReadAttempted = false
+
+    private suspend fun restoreIfNeeded() {
+
+        if (cacheReadAttempted) {
+            return
+        }
+
+        val restored = try {
+
+            cache?.read()?.let { raw ->
+
+                QuoteNormalizer.normalize(
+                    raw,
+                    clock()
+                )
+            }
+
+        } catch (exception: CancellationException) {
+
+            throw exception
+
+        } catch (_: Exception) {
+
+            // Missing, unreadable or invalid cache:
+            // continue without restoring it.
+            null
+        }
+
+        currentCoroutineContext().ensureActive()
+
+        if (lastSnapshot == null) {
+            lastSnapshot = restored
+        }
+
+        cacheReadAttempted = true
+    }
 
     private fun validateProgress(
         previous: RateSnapshot?,
@@ -43,9 +85,37 @@ class CurrencyRepository(
         }
     }
 
+    private fun cachePayload(
+        snapshot: RateSnapshot
+    ): Map<String, BiquoteQuoteDto?> {
+
+        return snapshot.quotes.mapValues {
+            (_, quote) ->
+
+            BiquoteQuoteDto(
+                symbol = quote.symbol,
+                mid = quote.mid,
+                bid = quote.bid,
+                ask = quote.ask,
+                high = quote.high,
+                low = quote.low,
+                dayDiffPercent = quote.dayChangePercent,
+                direction = quote.direction,
+                timestamp = Instant.ofEpochSecond(
+                    quote.lastUpdated
+                ).toString(),
+                marketState = quote.marketState,
+                stale = quote.isStale,
+                source = quote.source
+            )
+        }
+    }
+
     suspend fun refresh(): RateSnapshot {
 
         return mutex.withLock {
+
+            restoreIfNeeded()
 
             val response = api.latest(
                 QuoteNormalizer.symbols
@@ -63,6 +133,24 @@ class CurrencyRepository(
 
             currentCoroutineContext().ensureActive()
 
+            try {
+
+                cache?.write(
+                    cachePayload(snapshot)
+                )
+
+            } catch (exception: CancellationException) {
+
+                throw exception
+
+            } catch (_: Exception) {
+
+                // A storage failure must not discard
+                // a valid network response.
+            }
+
+            currentCoroutineContext().ensureActive()
+
             lastSnapshot = snapshot
 
             snapshot
@@ -72,6 +160,8 @@ class CurrencyRepository(
     suspend fun cached(): RateSnapshot? {
 
         return mutex.withLock {
+
+            restoreIfNeeded()
 
             lastSnapshot?.let {
                 QuoteNormalizer.age(it, clock())
