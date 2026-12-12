@@ -2,6 +2,8 @@ package com.example.curtrack.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.example.curtrack.data.local.FileQuoteCache
 import androidx.lifecycle.viewModelScope
 import com.example.curtrack.data.model.RateSnapshot
 import com.example.curtrack.data.repository.CurrencyRepository
@@ -61,15 +63,26 @@ class CurrencyViewModel(
 
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(
-                    modelClass: Class<T>
+                    modelClass: Class<T>,
+                    extras: CreationExtras
                 ): T {
 
                     require(
                         modelClass == CurrencyViewModel::class.java
                     )
 
+                    val application = requireNotNull(
+                        extras[
+                            ViewModelProvider
+                                .AndroidViewModelFactory
+                                .APPLICATION_KEY
+                        ]
+                    )
+
                     return CurrencyViewModel(
-                        CurrencyRepository()
+                        CurrencyRepository(
+                            cache = FileQuoteCache(application)
+                        )
                     ) as T
                 }
             }
@@ -109,6 +122,27 @@ class CurrencyViewModel(
             }
 
             try {
+
+                if (_uiState.value.rates.isEmpty()) {
+
+                    val restored = repository.cached()
+
+                    if (restored != null) {
+
+                        applySnapshot(
+                            snapshot = restored,
+                            fromCache = true,
+                            error = null
+                        )
+
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                isRefreshing = true
+                            )
+                        }
+                    }
+                }
 
                 val snapshot = repository.refresh()
 
