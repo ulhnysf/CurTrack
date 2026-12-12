@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.curtrack.data.model.RateSnapshot
 import com.example.curtrack.data.repository.CurrencyRepository
 import com.example.curtrack.domain.CurrencyConverter
+import com.example.curtrack.domain.QuoteNormalizer
 import com.google.gson.JsonParseException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -336,9 +337,9 @@ class CurrencyViewModel(
         }
     }
 
-    fun updateAmount(amount: String) {
+    private fun validateAmount(amount: String): String? {
 
-        val error = try {
+        return try {
 
             CurrencyConverter.parseAmount(amount)
 
@@ -349,15 +350,19 @@ class CurrencyViewModel(
             "Geçerli bir miktar giriniz. " +
                 "Ondalık virgül veya nokta kullanabilirsiniz."
         }
+    }
+
+    fun updateAmount(amount: String) {
 
         _uiState.update {
             it.copy(
                 amount = amount,
                 conversionResult = null,
-                inputError = error
+                inputError = validateAmount(amount)
             )
         }
     }
+
 
     fun selectFromCurrency(code: String) {
 
@@ -375,7 +380,7 @@ class CurrencyViewModel(
                 state.copy(
                     fromCurrency = code,
                     conversionResult = null,
-                    inputError = null
+                    inputError = validateAmount(state.amount)
                 )
             }
         }
@@ -397,7 +402,7 @@ class CurrencyViewModel(
                 state.copy(
                     toCurrency = code,
                     conversionResult = null,
-                    inputError = null
+                    inputError = validateAmount(state.amount)
                 )
             }
         }
@@ -411,7 +416,7 @@ class CurrencyViewModel(
                 fromCurrency = state.toCurrency,
                 toCurrency = state.fromCurrency,
                 conversionResult = null,
-                inputError = null
+                inputError = validateAmount(state.amount)
             )
         }
     }
@@ -459,10 +464,9 @@ class CurrencyViewModel(
         }
     }
 
-    private suspend fun updateCachedAge() {
+    private fun updateCachedAge() {
 
-        val cached = repository.cached()
-            ?: return
+        val now = epochSeconds()
 
         _uiState.update { state ->
 
@@ -472,13 +476,28 @@ class CurrencyViewModel(
 
             } else {
 
+                val snapshot = RateSnapshot(
+                    quotes = state.quotes,
+                    tryQuotes = state.tryQuotes,
+                    tryRates = state.tryRates,
+                    rates = state.rates,
+                    lastUpdated = state.lastUpdated
+                        ?: return@update state
+                )
+
+                val aged = QuoteNormalizer.age(
+                    snapshot,
+                    now
+                )
+
                 state.copy(
-                    quotes = cached.quotes,
-                    tryQuotes = cached.tryQuotes
+                    quotes = aged.quotes,
+                    tryQuotes = aged.tryQuotes
                 )
             }
         }
     }
+
 
     fun startAutoRefresh() {
 

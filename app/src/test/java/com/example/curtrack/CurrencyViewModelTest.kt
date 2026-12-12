@@ -309,6 +309,137 @@ class CurrencyViewModelTest {
     }
 
     @Test
+    fun selectFromCurrency_preservesInvalidAmountError() = runTest {
+
+        val vm = createViewModel(FakeApi())
+
+        vm.updateAmount("-10")
+
+        assertNotNull(vm.uiState.value.inputError)
+
+        vm.selectFromCurrency("EUR")
+
+        assertEquals("EUR", vm.uiState.value.fromCurrency)
+        assertEquals("-10", vm.uiState.value.amount)
+        assertNotNull(vm.uiState.value.inputError)
+        assertNull(vm.uiState.value.conversionResult)
+    }
+
+    @Test
+    fun selectToCurrency_preservesInvalidAmountError() = runTest {
+
+        val vm = createViewModel(FakeApi())
+
+        vm.updateAmount("abc")
+
+        assertNotNull(vm.uiState.value.inputError)
+
+        vm.selectToCurrency("GBP")
+
+        assertEquals("GBP", vm.uiState.value.toCurrency)
+        assertEquals("abc", vm.uiState.value.amount)
+        assertNotNull(vm.uiState.value.inputError)
+        assertNull(vm.uiState.value.conversionResult)
+    }
+
+    @Test
+    fun swapCurrencies_preservesInvalidAmountError() = runTest {
+
+        val vm = createViewModel(FakeApi())
+
+        vm.updateAmount("1..5")
+
+        assertNotNull(vm.uiState.value.inputError)
+
+        vm.swapCurrencies()
+
+        assertEquals("TRY", vm.uiState.value.fromCurrency)
+        assertEquals("USD", vm.uiState.value.toCurrency)
+        assertEquals("1..5", vm.uiState.value.amount)
+        assertNotNull(vm.uiState.value.inputError)
+        assertNull(vm.uiState.value.conversionResult)
+    }
+
+    @Test
+    fun manualRefreshDuringAutoRefreshWait_keepsSnapshotConsistent() =
+        runTest {
+
+            val api = FakeApi()
+
+            val vm = createViewModel(api)
+
+            vm.startAutoRefresh()
+
+            runCurrent()
+
+            vm.updateAmount("100")
+            vm.convert()
+
+            assertEquals(
+                5000.0,
+                vm.uiState.value.conversionResult!!,
+                0.000001
+            )
+
+            advanceTimeBy(500L.milliseconds)
+            runCurrent()
+
+            api.usdTry = 55.0
+            api.responseDelay = 2000L
+
+            vm.loadRates()
+
+            runCurrent()
+
+            advanceTimeBy(2000L.milliseconds)
+            runCurrent()
+
+            val state = vm.uiState.value
+
+            assertEquals(2, api.callCount)
+            assertEquals(1, api.maxActiveRequests)
+
+            assertEquals(
+                55.0,
+                state.rates["TRY"]!!,
+                0.000001
+            )
+
+            assertEquals(
+                55.0,
+                state.tryRates["USD"]!!,
+                0.000001
+            )
+
+            assertEquals(
+                55.0,
+                state.tryQuotes["USD"]!!.mid,
+                0.000001
+            )
+
+            assertEquals(
+                55.0,
+                state.quotes["USDTRY"]!!.mid,
+                0.000001
+            )
+
+            assertEquals(
+                5500.0,
+                state.conversionResult!!,
+                0.000001
+            )
+
+            assertEquals(now(), state.lastUpdated)
+            assertFalse(state.isRefreshing)
+            assertFalse(state.isFromCache)
+
+            vm.stopAutoRefresh()
+
+            runCurrent()
+        }
+
+
+    @Test
     fun selectCurrency_rejectsUnsupportedCurrency() = runTest {
 
         val vm = createViewModel(FakeApi())
