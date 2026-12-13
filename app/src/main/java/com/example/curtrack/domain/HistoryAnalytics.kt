@@ -1,0 +1,166 @@
+package com.example.curtrack.domain
+
+import com.example.curtrack.model.HistoricalBar
+import com.example.curtrack.model.HistorySnapshot
+import java.time.Instant
+
+enum class HistoryPeriod(
+    val label: String,
+    val interval: String,
+    val durationSeconds: Long
+) {
+    ONE_DAY("1G", "1h", 86_400L),
+    FIVE_DAYS("5G", "1h", 432_000L),
+    ONE_MONTH("1A", "1d", 2_592_000L)
+}
+
+data class PriceChange(
+    val absolute: Double,
+    val percent: Double?
+)
+
+data class DailyRateStatistics(
+    val latestBar: HistoricalBar,
+    val previousClose: Double?,
+    val referenceTime: Long?,
+    val change: PriceChange?
+)
+
+data class HistorySeries(
+    val period: HistoryPeriod,
+    val bars: List<HistoricalBar>,
+    val windowStartExclusive: Long,
+    val windowEndInclusive: Long,
+    val usesLastAvailableWindow: Boolean,
+    val change: PriceChange?
+)
+
+object HistoryAnalytics {
+
+    private fun calculateChange(
+        start: Double,
+        end: Double
+    ): PriceChange? {
+
+        if (
+            !start.isFinite() ||
+            !end.isFinite() ||
+            start <= 0.0 ||
+            end <= 0.0
+        ) {
+            return null
+        }
+
+        val difference = end - start
+
+        if (!difference.isFinite()) {
+            return null
+        }
+
+        val percentage =
+            (difference / start) * 100.0
+
+        return PriceChange(
+            absolute = difference,
+            percent = percentage.takeIf {
+                it.isFinite()
+            }
+        )
+    }
+
+    fun dailyStatistics(
+        snapshot: HistorySnapshot
+    ): DailyRateStatistics? {
+
+        require(snapshot.request.interval == "1d")
+
+        val bars = snapshot.bars
+            .sortedBy { it.openTime }
+
+        val latest = bars.lastOrNull()
+            ?: return null
+
+        val previous = bars
+            .getOrNull(bars.lastIndex - 1)
+            ?.takeIf { it.isOpen == false }
+
+        return DailyRateStatistics(
+            latestBar = latest,
+            previousClose = previous?.close,
+            referenceTime = previous?.openTime,
+            change = previous?.let {
+                calculateChange(
+                    start = it.close,
+                    end = latest.close
+                )
+            }
+        )
+    }
+
+    fun series(
+        snapshot: HistorySnapshot,
+        period: HistoryPeriod,
+        now: Long = Instant.now().epochSecond
+    ): HistorySeries {
+
+        require(
+            snapshot.request.interval == period.interval
+        ) {
+            "History interval does not match period."
+        }
+
+        require(now > 0L)
+
+        val available = snapshot.bars
+            .filter { it.openTime <= now }
+            .sortedBy { it.openTime }
+
+        var end = now
+        var start = end - period.durationSeconds
+
+        var selected = available.filter {
+            it.openTime > start &&
+                it.openTime <= end
+        }
+
+        var fallback = false
+
+        if (
+            period == HistoryPeriod.ONE_DAY &&
+            selected.isEmpty() &&
+            available.isNotEmpty()
+        ) {
+
+            end = available.last().openTime
+
+            start = end - period.durationSeconds
+
+            selected = available.filter {
+                it.openTime > start &&
+                    it.openTime <= end
+            }
+
+            fallback = true
+        }
+
+        val change = if (selected.isNotEmpty()) {
+
+            calculateChange(
+                start = selected.first().open,
+                end = selected.last().close
+            )
+
+        } else {
+            null
+        }
+
+        return HistorySeries(
+            period = period,
+            bars = selected,
+            windowStartExclusive = start,
+            windowEndInclusive = end,
+            usesLastAvailableWindow = fallback,
+            change = change
+        )
+    }
+}
