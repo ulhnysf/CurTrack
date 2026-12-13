@@ -1,6 +1,12 @@
 package com.example.curtrack.ui.contingency
 
+import android.content.Context
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import java.text.Normalizer
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -390,8 +396,8 @@ private fun InformationDialog(
                 )
 
                 Text(
-                    "Bağlantı olmadığında mevcutsa son " +
-                        "kayıtlı kur verileri kullanılır."
+                    "Bağlantı olmadığında son " +
+                        "kayıtlı kur verileri kullanılır. İlk veri kaydı için internet bağlantısı gerekir."
                 )
 
                 if (linkError) {
@@ -491,9 +497,16 @@ private fun MarketStatus(state: CurrencyUiState) {
                 )
             }
 
-            state.lastUpdated?.let {
+            val earliest = quotes.minOfOrNull { it.lastUpdated }
+            val latest = quotes.maxOfOrNull { it.lastUpdated }
+
+            if (earliest != null && latest != null) {
                 Text(
-                    text = "En eski veri: ${formatTime(it)}",
+                    text = if (earliest == latest) {
+                        "Kur zamanı: ${formatTime(earliest)}"
+                    } else {
+                        "Kur zamanları: ${formatTime(earliest)} – ${formatTime(latest)}"
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -509,15 +522,146 @@ private fun MarketStatus(state: CurrencyUiState) {
     }
 }
 
+private fun normalizeSearch(value: String): String {
+    return Normalizer.normalize(
+        value.lowercase(Locale.ROOT).replace('ı', 'i'),
+        Normalizer.Form.NFD
+    ).replace(Regex("\\p{M}+"), "").trim()
+}
+
 @Composable
 fun RatesScreen(state: CurrencyUiState) {
+
+    val context = LocalContext.current.applicationContext
+    val focusManager = LocalFocusManager.current
+
+    val preferences = remember(context) {
+        context.getSharedPreferences(
+            "curtrack_watchlist",
+            Context.MODE_PRIVATE
+        )
+    }
+
+    var favorites by remember(preferences) {
+        mutableStateOf(
+            preferences.getStringSet(
+                "favorite_currency_codes",
+                emptySet()
+            )?.toSet().orEmpty()
+        )
+    }
+
+    var searchQuery by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    var favoritesOnly by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    val normalizedQuery = normalizeSearch(searchQuery)
+
+    val visibleCurrencies = state.supportedCurrencies
+        .filter { it != "TRY" }
+        .filter { code ->
+            !favoritesOnly || code in favorites
+        }
+        .filter { code ->
+            normalizeSearch(
+                "$code ${currencyName(code)}"
+            ).contains(normalizedQuery)
+        }
+        .sortedByDescending { code ->
+            code in favorites
+        }
+
+    fun toggleFavorite(code: String) {
+
+        val updated = if (code in favorites) {
+            favorites - code
+        } else {
+            favorites + code
+        }
+
+        preferences.edit()
+            .putStringSet(
+                "favorite_currency_codes",
+                updated.toSet()
+            )
+            .apply()
+
+        favorites = updated
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+
         item {
             MarketStatus(state)
+        }
+
+        item {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    label = { Text("Döviz ara") },
+                    placeholder = {
+                        Text("USD, dolar, euro...")
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = ImeAction.Search
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onSearch = {
+                            focusManager.clearFocus()
+                        }
+                    ),
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            TextButton(
+                                onClick = {
+                                    searchQuery = ""
+                                    focusManager.clearFocus()
+                                }
+                            ) {
+                                Text("Temizle")
+                            }
+                        }
+                    }
+                )
+
+                Row(
+                    horizontalArrangement =
+                        Arrangement.spacedBy(10.dp)
+                ) {
+                    FilterChip(
+                        selected = !favoritesOnly,
+                        onClick = {
+                            favoritesOnly = false
+                            focusManager.clearFocus()
+                        },
+                        label = { Text("Tümü") }
+                    )
+
+                    FilterChip(
+                        selected = favoritesOnly,
+                        onClick = {
+                            favoritesOnly = true
+                            focusManager.clearFocus()
+                        },
+                        label = { Text("Favoriler") }
+                    )
+                }
+            }
         }
 
         item {
@@ -526,29 +670,75 @@ fun RatesScreen(state: CurrencyUiState) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "TRY karşılıkları",
+                    text = if (favoritesOnly)
+                        "Favori dövizler"
+                    else
+                        "TRY karşılıkları",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
 
                 Text(
-                    text = "7 döviz",
+                    text = "${visibleCurrencies.size} döviz",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
         }
 
+        if (visibleCurrencies.isEmpty()) {
+            item {
+                OutlinedCard(
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement =
+                            Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = if (
+                                favoritesOnly &&
+                                favorites.isEmpty()
+                            ) {
+                                "Henüz favori döviz yok."
+                            } else {
+                                "Eşleşen döviz bulunamadı."
+                            },
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Text(
+                            text = if (
+                                favoritesOnly &&
+                                favorites.isEmpty()
+                            ) {
+                                "Döviz kartlarındaki yıldız " +
+                                    "simgesine dokunarak " +
+                                    "favori ekleyebilirsin."
+                            } else {
+                                "Farklı bir para birimi ara."
+                            },
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                }
+            }
+        }
+
         items(
-            items = state.supportedCurrencies.filter {
-                it != "TRY"
-            },
+            items = visibleCurrencies,
             key = { it }
         ) { code ->
+
             RateCard(
                 code = code,
-                quote = state.tryQuotes[code]
+                quote = state.tryQuotes[code],
+                isFavorite = code in favorites,
+                onToggleFavorite = {
+                    toggleFavorite(code)
+                }
             )
         }
 
@@ -565,7 +755,9 @@ fun RatesScreen(state: CurrencyUiState) {
 @Composable
 private fun RateCard(
     code: String,
-    quote: CurrencyQuote?
+    quote: CurrencyQuote?,
+    isFavorite: Boolean,
+    onToggleFavorite: () -> Unit
 ) {
     var expanded by rememberSaveable {
         mutableStateOf(false)
@@ -615,12 +807,50 @@ private fun RateCard(
                     )
                 }
 
-                if (quote != null) {
+                IconButton(
+                    onClick = onToggleFavorite,
+                    modifier = Modifier.semantics {
+                        contentDescription = if (isFavorite) {
+                            "$code favorilerden çıkar"
+                        } else {
+                            "$code favorilere ekle"
+                        }
+                    }
+                ) {
+                    Text(
+                        text = if (isFavorite) "★" else "☆",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = if (isFavorite) {
+                            MaterialTheme.colorScheme.tertiary
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        modifier = Modifier.clearAndSetSemantics {}
+                    )
+                }
+            }
+
+            if (quote == null) {
+                Text("Kur verisi henüz alınamadı.")
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement =
+                        Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Gösterge kuru",
+                        style = MaterialTheme.typography.labelSmall,
+                        color =
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
                     Text(
                         text = when (quote.marketState) {
-                            "open" -> "Açık"
-                            "closed" -> "Kapalı"
-                            else -> "Bilinmiyor"
+                            "open" -> "Piyasa açık"
+                            "closed" -> "Piyasa kapalı"
+                            else -> "Piyasa durumu bilinmiyor"
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (
@@ -633,16 +863,6 @@ private fun RateCard(
                         }
                     )
                 }
-            }
-
-            if (quote == null) {
-                Text("Kur verisi henüz alınamadı.")
-            } else {
-                Text(
-                    text = "Orta fiyat",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
 
                 Text(
                     text = "${formatPrice(quote.mid)} ₺",
@@ -667,24 +887,27 @@ private fun RateCard(
                     )
                 }
 
-                if (quote.isStale) {
-                    Text(
-                        text = "Son geçerli fiyat",
-                        color = MaterialTheme.colorScheme.tertiary,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = formatTime(quote.lastUpdated),
+                    Column(
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodySmall,
-                        color =
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        if (quote.isStale) {
+                            Text(
+                                text = "Son geçerli fiyat",
+                                color = MaterialTheme.colorScheme.tertiary,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+
+                        Text(
+                            text = formatTime(quote.lastUpdated),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
 
                     TextButton(
                         onClick = { expanded = !expanded }
@@ -706,14 +929,14 @@ private fun RateCard(
                             Arrangement.spacedBy(8.dp)
                     ) {
                         Metric(
-                            "Günlük yüksek",
-                            formatPrice(quote.high),
+                            "Günün en yüksek kuru",
+                            quote.high?.let { formatPrice(it) } ?: "Veri yok",
                             Modifier.weight(1f)
                         )
 
                         Metric(
-                            "Günlük düşük",
-                            formatPrice(quote.low),
+                            "Günün en düşük kuru",
+                            quote.low?.let { formatPrice(it) } ?: "Veri yok",
                             Modifier.weight(1f)
                         )
                     }
@@ -730,12 +953,7 @@ private fun RateCard(
 
                     Metric("Günlük değişim", change)
 
-                    if (quote.isDerived) {
-                        Text(
-                            text = "Çapraz kur ile hesaplandı.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
+
                 }
             }
         }
@@ -976,7 +1194,7 @@ fun ConverterScreen(
                 )
 
                 Text(
-                    text = "Orta fiyat üzerinden hesaplanır.",
+                    text = "Gösterge kuru üzerinden hesaplanır.",
                     color = Color(0xFF5EEAD4),
                     style = MaterialTheme.typography.bodySmall
                 )
