@@ -4,44 +4,53 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.curtrack.ui.contingency.AppNavigation
 import com.example.curtrack.ui.theme.CurTrackTheme
+import com.example.curtrack.viewmodel.CurrencyViewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val currencyViewModel by lazy {
+        ViewModelProvider(
+            this,
+            CurrencyViewModel.Factory
+        )[CurrencyViewModel::class.java]
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
         enableEdgeToEdge()
+
         setContent {
             CurTrackTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+
+                val state by currencyViewModel.uiState
+                    .collectAsStateWithLifecycle()
+
+                AppNavigation(
+                    state = state,
+                    onRefresh = currencyViewModel::loadRates,
+                    onAmount = currencyViewModel::updateAmount,
+                    onFrom = currencyViewModel::selectFromCurrency,
+                    onTo = currencyViewModel::selectToCurrency,
+                    onSwap = currencyViewModel::swapCurrencies,
+                    onConvert = currencyViewModel::convert
+                )
             }
         }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
+    override fun onStart() {
+        super.onStart()
+        currencyViewModel.startAutoRefresh()
+    }
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    CurTrackTheme {
-        Greeting("Android")
+    override fun onStop() {
+        currencyViewModel.stopAutoRefresh()
+        super.onStop()
     }
 }
