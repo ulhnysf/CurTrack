@@ -1,15 +1,28 @@
 package com.example.curtrack.ui.contingency
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
@@ -25,6 +38,42 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val turkish = Locale.forLanguageTag("tr-TR")
+private val Navy = Color(0xFF10243B)
+private val Teal = Color(0xFF0F766E)
+
+private val LightColors = lightColorScheme(
+    primary = Teal,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFCCFBF1),
+    onPrimaryContainer = Color(0xFF134E4A),
+    secondary = Color(0xFF475569),
+    tertiary = Color(0xFF92400E),
+    background = Color(0xFFF1F5F9),
+    onBackground = Navy,
+    surface = Color.White,
+    onSurface = Navy,
+    surfaceVariant = Color(0xFFE2E8F0),
+    onSurfaceVariant = Color(0xFF475569),
+    outline = Color(0xFF64748B),
+    outlineVariant = Color(0xFFCBD5E1)
+)
+
+private val DarkColors = darkColorScheme(
+    primary = Color(0xFF5EEAD4),
+    onPrimary = Color(0xFF134E4A),
+    primaryContainer = Color(0xFF134E4A),
+    onPrimaryContainer = Color(0xFFCCFBF1),
+    secondary = Color(0xFFCBD5E1),
+    tertiary = Color(0xFFFBBF24),
+    background = Color(0xFF0F172A),
+    onBackground = Color(0xFFF1F5F9),
+    surface = Color(0xFF1E293B),
+    onSurface = Color(0xFFF1F5F9),
+    surfaceVariant = Color(0xFF334155),
+    onSurfaceVariant = Color(0xFFCBD5E1),
+    outline = Color(0xFF94A3B8),
+    outlineVariant = Color(0xFF475569)
+)
 
 private fun currencyName(code: String): String =
     when (code) {
@@ -39,9 +88,21 @@ private fun currencyName(code: String): String =
         else -> code
     }
 
-private fun formatPrice(value: Double?): String {
+private fun currencyFlag(code: String): String =
+    when (code) {
+        "USD" -> "🇺🇸"
+        "TRY" -> "🇹🇷"
+        "EUR" -> "🇪🇺"
+        "GBP" -> "🇬🇧"
+        "JPY" -> "🇯🇵"
+        "CHF" -> "🇨🇭"
+        "CAD" -> "🇨🇦"
+        "AUD" -> "🇦🇺"
+        else -> ""
+    }
 
-    if (value == null) return "—"
+private fun formatPrice(value: Double?): String {
+    if (value == null || !value.isFinite()) return "—"
 
     if (
         kotlin.math.abs(value) >= 1e12 ||
@@ -57,7 +118,6 @@ private fun formatPrice(value: Double?): String {
 }
 
 private fun formatTime(seconds: Long?): String {
-
     if (seconds == null) return "—"
 
     return DateTimeFormatter
@@ -76,163 +136,408 @@ fun AppNavigation(
     onSwap: () -> Unit,
     onConvert: () -> Unit
 ) {
-
-    val navController = rememberNavController()
-    val entry by navController.currentBackStackEntryAsState()
-    val currentRoute = entry?.destination?.route ?: "rates"
-
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
-
-                NavigationBarItem(
-                    selected = currentRoute == "rates",
-                    onClick = {
-                        navController.navigate("rates") {
-                            popUpTo("rates") {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Text("₺") },
-                    label = { Text("Döviz kurları") }
-                )
-
-                NavigationBarItem(
-                    selected = currentRoute == "converter",
-                    onClick = {
-                        navController.navigate("converter") {
-                            popUpTo("rates") {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
-                    icon = { Text("⇄") },
-                    label = { Text("Çevirici") }
-                )
-            }
+    MaterialTheme(
+        colorScheme = if (isSystemInDarkTheme()) {
+            DarkColors
+        } else {
+            LightColors
         }
-    ) { padding ->
-
-        NavHost(
-            navController = navController,
-            startDestination = "rates",
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-
-            composable("rates") {
-                RatesScreen(state, onRefresh)
-            }
-
-            composable("converter") {
-                ConverterScreen(
-                    state,
-                    onAmount,
-                    onFrom,
-                    onTo,
-                    onSwap,
-                    onConvert
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DataStatus(state: CurrencyUiState) {
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        val navController = rememberNavController()
+        val entry by navController.currentBackStackEntryAsState()
+        val route = entry?.destination?.route ?: "rates"
 
-        if (state.isLoading || state.isRefreshing) {
+        val keyboardVisible =
+            WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
-            LinearProgressIndicator(
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Text(
-                if (state.isLoading)
-                    "Kur verileri yükleniyor..."
-                else
-                    "Kur verileri yenileniyor..."
-            )
+        var showInfo by rememberSaveable {
+            mutableStateOf(false)
         }
 
-        if (state.isFromCache) {
-            Text(
-                text = "Son kayıtlı kur verileri gösteriliyor.",
-                color = MaterialTheme.colorScheme.tertiary
-            )
+        Scaffold(
+            modifier = Modifier.imePadding(),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                AppHeader(
+                    route = route,
+                    refreshing = state.isLoading ||
+                        state.isRefreshing,
+                    onRefresh = onRefresh,
+                    onInfo = { showInfo = true }
+                )
+            },
+            bottomBar = {
+                if (!keyboardVisible) {
+                    NavigationBar(
+                        containerColor =
+                            MaterialTheme.colorScheme.surface
+                    ) {
+                        NavigationBarItem(
+                            selected = route == "rates",
+                            onClick = {
+                                navController.navigate("rates") {
+                                    popUpTo("rates") {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                NavigationGlyph(
+                                    chart = true,
+                                    selected = route == "rates"
+                                )
+                            },
+                            label = { Text("Kurlar") }
+                        )
+
+                        NavigationBarItem(
+                            selected = route == "converter",
+                            onClick = {
+                                navController.navigate("converter") {
+                                    popUpTo("rates") {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                NavigationGlyph(
+                                    chart = false,
+                                    selected = route == "converter"
+                                )
+                            },
+                            label = { Text("Çevirici") }
+                        )
+                    }
+                }
+            }
+        ) { padding ->
+            NavHost(
+                navController = navController,
+                startDestination = "rates",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
+            ) {
+                composable("rates") {
+                    RatesScreen(state)
+                }
+
+                composable("converter") {
+                    ConverterScreen(
+                        state,
+                        onAmount,
+                        onFrom,
+                        onTo,
+                        onSwap,
+                        onConvert
+                    )
+                }
+            }
         }
 
-        if (state.tryQuotes.values.any { it.isStale }) {
-            Text(
-                text = "Bazı fiyatlar güncel değil.",
-                color = MaterialTheme.colorScheme.tertiary
-            )
-        }
-
-        state.errorMessage?.let { message ->
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-
-        if (state.lastUpdated != null) {
-            Text(
-                text = "En eski kur zamanı: " +
-                    formatTime(state.lastUpdated),
-                style = MaterialTheme.typography.bodySmall
+        if (showInfo) {
+            InformationDialog(
+                onDismiss = { showInfo = false }
             )
         }
     }
 }
 
 @Composable
-fun RatesScreen(
-    state: CurrencyUiState,
-    onRefresh: () -> Unit
+private fun AppHeader(
+    route: String,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    onInfo: () -> Unit
 ) {
+    Surface(
+        color = Navy,
+        contentColor = Color.White
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "CurTrack",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
 
+                TextButton(
+                    onClick = onRefresh,
+                    enabled = !refreshing,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color.White,
+                        disabledContentColor = Color(0xFF94A3B8)
+                    )
+                ) {
+                    Text("↻ Yenile")
+                }
+
+                TextButton(
+                    onClick = onInfo,
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = Color.White
+                    )
+                ) {
+                    Text("ⓘ Bilgi")
+                }
+            }
+
+            Text(
+                text = if (route == "rates")
+                    "Döviz piyasası"
+                else
+                    "Döviz çevirici",
+                color = Color(0xFFCBD5E1),
+                style = MaterialTheme.typography.bodyMedium
+            )
+
+            Spacer(Modifier.height(6.dp))
+        }
+    }
+}
+
+@Composable
+private fun NavigationGlyph(
+    chart: Boolean,
+    selected: Boolean
+) {
+    val color = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Canvas(Modifier.size(24.dp)) {
+        val w = size.width
+        val h = size.height
+        val stroke = 2.dp.toPx()
+
+        fun line(
+            x1: Float,
+            y1: Float,
+            x2: Float,
+            y2: Float
+        ) {
+            drawLine(
+                color = color,
+                start = Offset(w * x1, h * y1),
+                end = Offset(w * x2, h * y2),
+                strokeWidth = stroke,
+                cap = StrokeCap.Round
+            )
+        }
+
+        if (chart) {
+            line(.15f, .15f, .15f, .85f)
+            line(.15f, .85f, .88f, .85f)
+            line(.25f, .65f, .43f, .43f)
+            line(.43f, .43f, .59f, .56f)
+            line(.59f, .56f, .87f, .23f)
+        } else {
+            line(.15f, .33f, .85f, .33f)
+            line(.65f, .13f, .85f, .33f)
+            line(.65f, .53f, .85f, .33f)
+            line(.85f, .67f, .15f, .67f)
+            line(.35f, .47f, .15f, .67f)
+            line(.35f, .87f, .15f, .67f)
+        }
+    }
+}
+
+@Composable
+private fun InformationDialog(
+    onDismiss: () -> Unit
+) {
+    val uriHandler = LocalUriHandler.current
+    var linkError by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Veri kaynağı ve fiyat bilgisi")
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text("Veri sağlayıcısı: biquote")
+
+                Text(
+                    "Fiyatlar gösterge niteliğindedir. " +
+                        "Bankaların ve döviz bürolarının " +
+                        "işlem fiyatları farklı olabilir."
+                )
+
+                Text(
+                    "Uygulama yaklaşık 10 saniyelik " +
+                        "aralıklarla veri sorgular. " +
+                        "Gerçek fiyat güncelliği piyasa " +
+                        "koşullarına ve sağlayıcıya bağlıdır."
+                )
+
+                Text(
+                    "Bağlantı olmadığında mevcutsa son " +
+                        "kayıtlı kur verileri kullanılır."
+                )
+
+                if (linkError) {
+                    Text(
+                        "Bağlantı açılamadı.",
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    try {
+                        uriHandler.openUri("https://biquote.io/")
+                    } catch (_: IllegalArgumentException) {
+                        linkError = true
+                    }
+                }
+            ) {
+                Text("Kaynağı aç")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Kapat")
+            }
+        }
+    )
+}
+
+@Composable
+private fun MarketStatus(state: CurrencyUiState) {
+    val quotes = state.tryQuotes.values
+
+    val market = when {
+        quotes.isEmpty() ->
+            "Kur verileri bekleniyor"
+
+        quotes.all { it.marketState == "closed" } ->
+            "Piyasa kapalı"
+
+        quotes.all { it.marketState == "open" } ->
+            "Piyasa açık"
+
+        else ->
+            "Piyasa durumu: Karma veya bilinmiyor"
+    }
+
+    val stale = quotes.any { it.isStale }
+
+    OutlinedCard(
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Text(
+                text = market,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            if (state.isLoading || state.isRefreshing) {
+                LinearProgressIndicator(
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(
+                    text = if (state.isLoading)
+                        "Kurlar yükleniyor..."
+                    else
+                        "Kurlar yenileniyor...",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            if (state.isFromCache) {
+                Text(
+                    text = "Son kayıtlı veriler kullanılıyor.",
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
+
+            if (stale) {
+                Text(
+                    text = if (quotes.all { it.isStale })
+                        "Son geçerli kurlar gösteriliyor."
+                    else
+                        "Bazı kurlar güncel değil.",
+                    color = MaterialTheme.colorScheme.tertiary,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            state.lastUpdated?.let {
+                Text(
+                    text = "En eski veri: ${formatTime(it)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            state.errorMessage?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun RatesScreen(state: CurrencyUiState) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-
         item {
-
-            Text(
-                text = "CurTrack",
-                style = MaterialTheme.typography.headlineLarge
-            )
-
-            Text(
-                text = "Döviz kurları",
-                style = MaterialTheme.typography.titleLarge
-            )
-
-            Spacer(Modifier.height(12.dp))
-
-            Button(
-                onClick = onRefresh,
-                enabled = !state.isLoading && !state.isRefreshing,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Kurları yenile")
-            }
+            MarketStatus(state)
         }
 
         item {
-            DataStatus(state)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "TRY karşılıkları",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+
+                Text(
+                    text = "7 döviz",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
 
         items(
@@ -240,61 +545,180 @@ fun RatesScreen(
                 it != "TRY"
             },
             key = { it }
-        ) { currency ->
-
+        ) { code ->
             RateCard(
-                currency = currency,
-                quote = state.tryQuotes[currency]
+                code = code,
+                quote = state.tryQuotes[code]
             )
         }
 
         item {
-            ProviderInfo()
+            Text(
+                text = "Veri kaynağı: biquote",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
 
 @Composable
 private fun RateCard(
-    currency: String,
+    code: String,
     quote: CurrencyQuote?
 ) {
+    var expanded by rememberSaveable {
+        mutableStateOf(false)
+    }
 
-    Card(
-        modifier = Modifier.fillMaxWidth()
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     ) {
-
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
         ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Box(
+                        modifier = Modifier.size(44.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = currencyFlag(code),
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                    }
+                }
 
-            Text(
-                text = "$currency / TRY",
-                style = MaterialTheme.typography.titleMedium
-            )
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = "$code / TRY",
+                        fontWeight = FontWeight.Bold
+                    )
 
-            Text(currencyName(currency))
+                    Text(
+                        text = currencyName(code),
+                        style = MaterialTheme.typography.bodySmall,
+                        color =
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (quote != null) {
+                    Text(
+                        text = when (quote.marketState) {
+                            "open" -> "Açık"
+                            "closed" -> "Kapalı"
+                            else -> "Bilinmiyor"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (
+                            quote.marketState == "open" &&
+                            !quote.isStale
+                        ) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.tertiary
+                        }
+                    )
+                }
+            }
 
             if (quote == null) {
-
                 Text("Kur verisi henüz alınamadı.")
-
             } else {
+                Text(
+                    text = "Orta fiyat",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
 
                 Text(
                     text = "${formatPrice(quote.mid)} ₺",
-                    style = MaterialTheme.typography.headlineSmall
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
                 )
 
-                Text("Alış: ${formatPrice(quote.bid)}")
-                Text("Satış: ${formatPrice(quote.ask)}")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Metric(
+                        "Alış",
+                        formatPrice(quote.bid),
+                        Modifier.weight(1f)
+                    )
 
-                Text("Günlük yüksek: ${formatPrice(quote.high)}")
-                Text("Günlük düşük: ${formatPrice(quote.low)}")
+                    Metric(
+                        "Satış",
+                        formatPrice(quote.ask),
+                        Modifier.weight(1f)
+                    )
+                }
 
-                val change =
-                    if (
+                if (quote.isStale) {
+                    Text(
+                        text = "Son geçerli fiyat",
+                        color = MaterialTheme.colorScheme.tertiary,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = formatTime(quote.lastUpdated),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color =
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    TextButton(
+                        onClick = { expanded = !expanded }
+                    ) {
+                        Text(
+                            if (expanded)
+                                "Gizle ↑"
+                            else
+                                "Ayrıntılar ↓"
+                        )
+                    }
+                }
+
+                if (expanded) {
+                    HorizontalDivider()
+
+                    Row(
+                        horizontalArrangement =
+                            Arrangement.spacedBy(8.dp)
+                    ) {
+                        Metric(
+                            "Günlük yüksek",
+                            formatPrice(quote.high),
+                            Modifier.weight(1f)
+                        )
+
+                        Metric(
+                            "Günlük düşük",
+                            formatPrice(quote.low),
+                            Modifier.weight(1f)
+                        )
+                    }
+
+                    val change = if (
                         quote.marketState == "open" &&
                         !quote.isStale &&
                         quote.dayChangePercent != null
@@ -304,34 +728,41 @@ private fun RateCard(
                         "—"
                     }
 
-                Text("Günlük değişim: $change")
+                    Metric("Günlük değişim", change)
 
-                val market = when (quote.marketState) {
-                    "open" -> "Açık"
-                    "closed" -> "Kapalı"
-                    else -> "Bilinmiyor"
+                    if (quote.isDerived) {
+                        Text(
+                            text = "Çapraz kur ile hesaplandı.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
-
-                Text("Piyasa: $market")
-
-                if (quote.isStale) {
-                    Text(
-                        text = "Son geçerli fiyat",
-                        color = MaterialTheme.colorScheme.tertiary
-                    )
-                }
-
-                if (quote.isDerived) {
-                    Text("Çapraz kur ile hesaplandı.")
-                }
-
-                Text(
-                    text = "Veri zamanı: " +
-                        formatTime(quote.lastUpdated),
-                    style = MaterialTheme.typography.bodySmall
-                )
             }
         }
+    }
+}
+
+@Composable
+private fun Metric(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 
@@ -342,34 +773,62 @@ private fun CurrencySelector(
     currencies: List<String>,
     onSelect: (String) -> Unit
 ) {
-
     var expanded by remember {
         mutableStateOf(false)
     }
 
-    Column {
-
-        Text(label)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium
+        )
 
         Box {
-
             OutlinedButton(
                 onClick = { expanded = true },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(14.dp)
             ) {
-                Text("$selected - ${currencyName(selected)}")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = currencyFlag(selected),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = selected,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = currencyName(selected),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    Text("⌄")
+                }
             }
 
             DropdownMenu(
                 expanded = expanded,
                 onDismissRequest = { expanded = false }
             ) {
-
                 currencies.forEach { code ->
-
                     DropdownMenuItem(
                         text = {
-                            Text("$code - ${currencyName(code)}")
+                            Text(
+                                "${currencyFlag(code)} $code - " +
+                                    currencyName(code)
+                            )
                         },
                         onClick = {
                             expanded = false
@@ -391,124 +850,137 @@ fun ConverterScreen(
     onSwap: () -> Unit,
     onConvert: () -> Unit
 ) {
+    val focusManager = LocalFocusManager.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        MarketStatus(state)
 
-        Text(
-            text = "Döviz çevirici",
-            style = MaterialTheme.typography.headlineLarge
-        )
-
-        DataStatus(state)
-
-        OutlinedTextField(
-            value = state.amount,
-            onValueChange = onAmount,
-            label = { Text("Miktar") },
-            singleLine = true,
-            isError = state.inputError != null,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Decimal
+        OutlinedCard(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.outlinedCardColors(
+                containerColor = MaterialTheme.colorScheme.surface
             ),
             modifier = Modifier.fillMaxWidth()
-        )
-
-        state.inputError?.let { message ->
-            Text(
-                text = message,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-
-        CurrencySelector(
-            label = "Kaynak para birimi",
-            selected = state.fromCurrency,
-            currencies = state.supportedCurrencies,
-            onSelect = onFrom
-        )
-
-        OutlinedButton(
-            onClick = onSwap,
-            modifier = Modifier.fillMaxWidth()
         ) {
-            Text("⇄ Para birimlerini değiştir")
-        }
+            Column(
+                modifier = Modifier.padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text(
+                    text = "Para birimi dönüştür",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
 
-        CurrencySelector(
-            label = "Hedef para birimi",
-            selected = state.toCurrency,
-            currencies = state.supportedCurrencies,
-            onSelect = onTo
-        )
+                OutlinedTextField(
+                    value = state.amount,
+                    onValueChange = onAmount,
+                    label = { Text("Miktar") },
+                    singleLine = true,
+                    isError = state.inputError != null,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Decimal,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { focusManager.clearFocus() }
+                    ),
+                    supportingText = {
+                        state.inputError?.let {
+                            Text(it)
+                        }
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-        Button(
-            onClick = onConvert,
-            enabled = state.inputError == null &&
-                (
-                    state.rates.isNotEmpty() ||
-                    state.fromCurrency == state.toCurrency
-                ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Hesapla")
+                CurrencySelector(
+                    label = "Kaynak para birimi",
+                    selected = state.fromCurrency,
+                    currencies = state.supportedCurrencies,
+                    onSelect = onFrom
+                )
+
+                FilledTonalButton(
+                    onClick = {
+                        focusManager.clearFocus()
+                        onSwap()
+                    },
+                    modifier = Modifier.align(
+                        Alignment.CenterHorizontally
+                    )
+                ) {
+                    Text("⇅ Yer değiştir")
+                }
+
+                CurrencySelector(
+                    label = "Hedef para birimi",
+                    selected = state.toCurrency,
+                    currencies = state.supportedCurrencies,
+                    onSelect = onTo
+                )
+
+                Button(
+                    onClick = {
+                        focusManager.clearFocus()
+                        onConvert()
+                    },
+                    enabled = state.inputError == null &&
+                        (
+                            state.rates.isNotEmpty() ||
+                                state.fromCurrency ==
+                                state.toCurrency
+                        ),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp)
+                ) {
+                    Text(
+                        text = "Hesapla",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
         }
 
         Card(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(
+                containerColor = Navy,
+                contentColor = Color.White
+            )
         ) {
-
             Column(
                 modifier = Modifier.padding(20.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-
-                Text("Dönüşüm sonucu")
+                Text(
+                    text = "Dönüşüm sonucu",
+                    color = Color(0xFFCBD5E1)
+                )
 
                 Text(
                     text = state.conversionResult?.let {
                         "${formatPrice(it)} ${state.toCurrency}"
                     } ?: "—",
-                    style = MaterialTheme.typography.headlineMedium
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold
                 )
 
                 Text(
-                    text = "Hesaplamada orta fiyat kullanılır.",
+                    text = "Orta fiyat üzerinden hesaplanır.",
+                    color = Color(0xFF5EEAD4),
                     style = MaterialTheme.typography.bodySmall
                 )
             }
         }
-
-        ProviderInfo()
-    }
-}
-
-@Composable
-private fun ProviderInfo() {
-
-    val uriHandler = LocalUriHandler.current
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-
-        TextButton(
-            onClick = {
-                uriHandler.openUri("https://biquote.io/")
-            }
-        ) {
-            Text("Veri kaynağı: biquote")
-        }
-
-        Text(
-            text = "Fiyatlar bilgilendirme amaçlıdır. " +
-                "Güncellik piyasa koşullarına bağlıdır.",
-            style = MaterialTheme.typography.bodySmall
-        )
     }
 }
