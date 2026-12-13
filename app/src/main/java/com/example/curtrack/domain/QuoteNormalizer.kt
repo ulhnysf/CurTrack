@@ -16,7 +16,11 @@ object QuoteNormalizer {
         "USDCAD",
         "AUDUSD",
         "EURTRY",
-        "GBPTRY"
+        "GBPTRY",
+        "CHFTRY",
+        "CADTRY",
+        "AUDTRY",
+        "TRYJPY"
     )
 
     val currencies = listOf(
@@ -104,6 +108,69 @@ object QuoteNormalizer {
                 now - time > STALE_SECONDS,
             source = dto.source,
             isDerived = false
+        )
+    }
+
+    private fun invertTryQuote(
+        quote: CurrencyQuote
+    ): CurrencyQuote? {
+
+        if (
+            quote.baseCurrency != "TRY" ||
+            quote.quoteCurrency != "JPY"
+        ) {
+            return null
+        }
+
+        val mid = price(1.0 / quote.mid)
+            ?: return null
+
+        val bid = quote.ask?.let {
+            price(1.0 / it)
+        }
+
+        val ask = quote.bid?.let {
+            price(1.0 / it)
+        }
+
+        val spreadValid =
+            bid != null &&
+            ask != null &&
+            bid <= mid &&
+            mid <= ask
+
+        val change = quote.dayChangePercent
+            ?.takeIf { it > -100.0 }
+            ?.let {
+                -100.0 * it / (100.0 + it)
+            }
+            ?.takeIf { it.isFinite() }
+
+        return CurrencyQuote(
+            symbol = "JPYTRY",
+            baseCurrency = "JPY",
+            quoteCurrency = "TRY",
+            mid = mid,
+            lastUpdated = quote.lastUpdated,
+            bid = if (spreadValid) bid else null,
+            ask = if (spreadValid) ask else null,
+            high = quote.low?.let {
+                price(1.0 / it)
+            },
+            low = quote.high?.let {
+                price(1.0 / it)
+            },
+            dayChangePercent = change,
+            direction = when (quote.direction) {
+                "UP" -> "DOWN"
+                "DOWN" -> "UP"
+                "FLAT" -> "FLAT"
+                else -> null
+            },
+            marketState = quote.marketState,
+            isStale = quote.isStale,
+            source = quote.source,
+            isDerived = true
         )
     }
 
@@ -205,6 +272,13 @@ object QuoteNormalizer {
         for (code in currencies.filter { it != "USD" }) {
 
             val direct = quotes["${code}TRY"]
+                ?: if (code == "JPY") {
+                    quotes["TRYJPY"]?.let {
+                        invertTryQuote(it)
+                    }
+                } else {
+                    null
+                }
 
             val leg = quotes["${code}USD"]
                 ?: quotes["USD$code"]
