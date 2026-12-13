@@ -2,7 +2,59 @@
 
 Bu dosyada projedeki önemli değişiklikler tutulur.
 
-## [Unreleased] - Ortak altyapı v1.1
+## [Unreleased] - Veri ve API katmani - 13.12.2026
+
+### Eklenenler
+
+- biquote REST API entegrasyonu.
+- API yanıt modelleri ve Retrofit servisi.
+- Repository ve veri bütünlüğü kontrolleri.
+- Doğrudan ve çapraz kur normalizasyonu.
+- Sekiz para birimi için dönüşüm algoritması.
+- CurrencyViewModel ve StateFlow.
+- Otomatik ve manuel yenileme.
+- Kontrollü yeniden deneme ve Retry-After desteği.
+- Kalıcı AtomicFile önbelleği.
+- ViewModel Factory.
+- Gradle Version Catalog.
+- Ağ güvenliği yapılandırması.
+- SECURITY_REVIEW.md.
+
+### İyileştirmeler
+
+- Eksik, geçersiz ve geriye giden kur verisi kontrolleri.
+- Eşzamanlı API isteklerinin önlenmesi.
+- Başarısız yenilemelerde son geçerli verilerin korunması.
+- Çevrimdışı başlangıç desteği.
+- Para birimi değişimlerinde giriş hatasının korunması.
+- Kur görüntüsü tutarlılığının iyileştirilmesi.
+- Gradle Wrapper 9.9.4 güncellemesi.
+- Kotlin 2.4.21 güncellemesi.
+- Şifrelenmemiş HTTP trafiğinin engellenmesi.
+- Uygulama bulut yedeklemesinin kapatılması.
+
+### Doğrulamalar
+
+- 72 birim testi başarılı.
+- 8 Android testi başarılı.
+- Debug ve Release derlemeleri başarılı.
+- Debug ve Release Lint: 0 hata, 19 uyarı.
+- Gerçek API testi başarılı: 831 ms.
+- Gradle resmi SHA-256 değerleri eşleşiyor.
+- Önceki APK imza ve ZIP hizalama kontrolleri başarılı.
+
+### Açık konular
+
+- Ortak altyapı PR onayı.
+- Arayüz ve yaşam döngüsü entegrasyonu.
+- Yedek API değerlendirmesi.
+- Nihai çevrimdışı kullanım ve arayüz testleri.
+- Derleme bağımlılıklarındaki 7 güvenlik bulgusu.
+- Resmi sürüm uyumluluğu ve tam 16 KB kontrolü.
+- Nihai sunum ve teslim hazırlıkları.
+
+
+## Ortak altyapı v1.1 - Tarihsel kayıt
 
 ### API kararı
 

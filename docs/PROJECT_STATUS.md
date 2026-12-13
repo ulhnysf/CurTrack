@@ -1,109 +1,58 @@
 # CurTrack - Güncel Proje Durumu
 
-Son güncelleme: 08.12.2026
+Son güncelleme: 13.12.2026
+Doğrulanan kaynak kodu commit'i: 7bdb45a
 
 ## Mevcut aşama
 
-biquote API kararına göre ortak altyapının güncellenmesi.
+Veri ve API katmanının temel geliştirmeleri ve testleri
+tamamlandı. Ortak altyapı onayı ve arayüz entegrasyonu
+bekleniyor.
 
-## Tamamlanan başlangıç işlemleri
+## Git ve ekip durumu
 
-- [x] Proje kapsamının belirlenmesi
-- [x] Görev dağılımının yapılması
-- [x] Android Studio projesinin oluşturulması
-- [x] SDK ve Gradle yapılandırması
-- [x] Emülatör kontrolleri
-- [x] Boş uygulamanın çalıştırılması
-- [x] Git ve GitHub yapılandırması
-- [x] .gitignore ve .gitattributes
-- [x] Başlangıç commit ve push işlemleri
-- [x] Ekip arkadaşının daveti kabul etmesi
-- [x] main dalının oluşturulması
-- [x] develop dalının oluşturulması
-- [x] feature/ui dalının oluşturulması
-- [x] feature/data dalının oluşturulması
-- [x] Dört uygulamalı v2.0 rehberin hazırlanması
-- [x] feature/shared-setup dalının oluşturulması
-- [x] CurrencyUiState ilk sürümünün oluşturulması
-- [x] Ortak Gradle bağımlılıklarının eklenmesi
-- [x] CONTRACT.md v1.0 oluşturulması
-- [x] PROJECT_STATUS.md oluşturulması
-- [x] CHANGELOG.md oluşturulması
-- [x] İlk ortak altyapı derlemesi ve testleri
-- [x] Ortak altyapının commit ve push işlemleri
-- [x] Pull Request #1 oluşturulması
-- [x] Kutalp20 kullanıcısının reviewer olarak eklenmesi
+| Dal                  | Son doğrulanan commit |
+|----------------------|-----------------------|
+| main                 | 911ea88               |
+| develop              | 911ea88               |
+| feature/shared-setup | 04491f1               |
+| feature/data         | 7bdb45a               |
+| feature/ui           | 911ea88               |
 
-## API araştırması
+- Ortak altyapı Pull Request #1 açık.
+- Ekip arkadaşının inceleme onayı bekleniyor.
+- Arayüz geliştiricisinin yerel çalışma durumu doğrulanmadı.
+- Veri katmanı değişiklikleri GitHub'a gönderildi.
+- Ortak teknik sözleşme v1.1 korunuyor.
 
-- [x] ExchangeRate-API araştırması ve testi
-- [x] exchangerate.dev araştırması ve testleri
-- [x] UniRateAPI araştırması ve bağlantı testi
-- [x] Open Exchange Rates araştırması ve testi
-- [x] Twelve Data araştırması ve testi
-- [x] biquote araştırması ve bağlantı testleri
-- [x] biquote toplu parite testi
-- [x] biquote veri güncelliği testi
-- [x] biquote geçmiş OHLC veri testi
-- [x] 30 parite kapsam testi
-- [x] API'ler arası fiyat karşılaştırması
-- [x] Ana API seçimi: biquote
+## Tamamlanan ortak altyapı
 
-## API test sonuçları
-
-- Altı sağlayıcıda bağlantı başarılı.
-- biquote dokuz pariteyi tek istekte döndürdü.
-- 30 pariteden 29'unda fiyat verisi alındı.
-- Yedi temel paritede karşılaştırma farkı en fazla %0.02.
-- Son karşılaştırmada temel paritelerin veri yaşı 0-1 saniye.
-- INR ve EGP fiyatlarında önemli farklılıklar görüldü.
-- RUB için son karşılaştırmada veri alınamadı.
-- Bu nedenle başlangıç kapsamı sekiz para birimiyle sınırlandı.
-
-## Kesinleşen API yapılandırması
-
-- Sağlayıcı: biquote
-- Base URL: https://biquote.io/
-- Endpoint: api/latest
-- API anahtarı: Gerekmez
-- Bağlantı: REST + Retrofit
-- Otomatik yenileme hedefi: 10 saniye
-- Manuel yenileme: Var
-- Dönüşüm fiyatı: Mid
-- Desteklenen para birimleri: USD, TRY, EUR, GBP,
-  JPY, CHF, CAD, AUD
-
-## Ortak altyapı v1.1
-
-- [x] CurrencyQuote.kt oluşturulması
-- [x] CurrencyUiState.kt güncellenmesi
-- [x] Güncellenen modellerle debug derlemesi
-- [x] Mevcut birim testlerinin çalıştırılması
-- [x] Dokümantasyonun son kontrolü
-- [x] Güncel altyapının nihai derleme ve testleri
-- [ ] Commit ve push
-- [ ] Pull Request açıklamasının güncellenmesi
-- [ ] PDF rehberlerinin gözden geçirilmesi
-- [ ] Ekip arkadaşının güncel sözleşmeyi onaylaması
-- [ ] develop dalına birleştirme
-- [ ] feature/data dalının güncellenmesi
-- [ ] feature/ui dalının güncellenmesi
+- [x] Android Studio ve SDK yapılandırması
+- [x] Kotlin ve Jetpack Compose altyapısı
+- [x] Git ve GitHub çalışma dalları
+- [x] Ortak veri modelleri
+- [x] Ortak teknik sözleşme
+- [x] API araştırması ve seçimi
+- [x] Ortak altyapı Pull Request işlemi
+- [x] Uygulamalı v3.0 geliştirme rehberleri
+- [ ] Ekip onayı
+- [ ] develop dalına entegrasyon
 
 ## 1. kişi - Arayüz geliştirme
 
 Çalışma dalı: feature/ui
 
-Bilgisayar kurulumu ve yerel çalışma durumu
-henüz yeniden doğrulanmadı.
+Aşağıdaki çalışmaların tamamlanma durumu henüz
+doğrulanmadı.
 
 - [ ] Döviz takip ekranı
 - [ ] Döviz çevirici ekranı
 - [ ] Alış, satış ve orta fiyat gösterimi
 - [ ] Günlük değişim göstergeleri
 - [ ] Piyasa durumu göstergeleri
-- [ ] Veri zamanı ve eskimiş veri uyarıları
-- [ ] Yüklenme, yenileme ve hata durumları
-- [ ] Önbellek durumunun gösterilmesi
+- [ ] Veri zamanı ve güncellik göstergeleri
+- [ ] Yüklenme ve yenileme durumları
+- [ ] Hata ve önbellek göstergeleri
 - [ ] Veri kaynağının gösterilmesi
 - [ ] Tema ve navigasyon
 - [ ] Arayüz testleri
@@ -111,41 +60,113 @@ henüz yeniden doğrulanmadı.
 ## 2. kişi - Veri ve API geliştirme
 
 Çalışma dalı: feature/data
-Geçici aktif dal: feature/shared-setup
 
-- [x] API araştırması ve seçimi
-- [x] API erişim testleri
-- [x] Ortak veri modellerinin güncellenmesi
-- [ ] Android internet erişim izni
-- [ ] biquote API yanıt modelleri
-- [ ] Retrofit yapılandırması
-- [ ] Repository
-- [ ] Veri doğrulama
-- [ ] Kur normalizasyonu
-- [ ] Çapraz kur hesaplamaları
-- [ ] Döviz dönüştürme algoritması
-- [ ] ViewModel ve StateFlow
-- [ ] Otomatik yenileme
-- [ ] Çevrimdışı önbellek
-- [ ] Hata yönetimi
-- [ ] Yeni birim testleri
+- [x] Altı API sağlayıcısının araştırılması
+- [x] Ana API sağlayıcısının seçilmesi
+- [x] Android internet erişim izni
+- [x] Retrofit ve OkHttp yapılandırması
+- [x] API yanıt modelleri
+- [x] Repository
+- [x] Veri doğrulama
+- [x] Kur normalizasyonu
+- [x] Çapraz kur hesaplamaları
+- [x] Döviz dönüştürme algoritması
+- [x] ViewModel ve StateFlow
+- [x] Manuel yenileme
+- [x] Otomatik yenileme mekanizması
+- [x] Çakışan API isteklerinin önlenmesi
+- [x] Kontrollü yeniden deneme
+- [x] Hata yönetimi
+- [x] Bellek içi önbellek
+- [x] Kalıcı dosya önbelleği
+- [x] ViewModel Factory
+- [x] Giriş doğrulama düzeltmeleri
+- [x] Kur görüntüsü tutarlılığı iyileştirmesi
+- [x] Gradle Version Catalog
+- [x] Gradle ve Kotlin güncellemeleri
+- [x] Ağ güvenliği yapılandırması
+- [x] Bulut yedeklemesinin kapatılması
+- [x] Birim testleri
+- [x] Android cihaz testleri
+- [x] Gerçek API bağlantı testi
+- [ ] Yedek API sağlayıcısının değerlendirilmesi
+
+## API yapılandırması
+
+- Sağlayıcı: biquote
+- Base URL: https://biquote.io/
+- Endpoint: api/latest
+- Bağlantı: HTTPS, REST, Retrofit
+- API anahtarı: Gerekmiyor
+- Otomatik yenileme hedefi: 10 saniye
+- Dönüşüm fiyatı: Mid
+- Para birimleri: USD, TRY, EUR, GBP, JPY, CHF, CAD, AUD
+- Farklı para birimleri arasında 56 yönlü dönüşüm
+- Sorgulanan parite sayısı: 9
+
+Gerçek fiyat güncelliği piyasa koşullarına ve sağlayıcıya
+bağlıdır. Kapalı piyasalarda son geçerli fiyatlar dönebilir.
+
+## Teknik ortam
+
+- Gradle Wrapper: 9.9.4
+- Android Gradle Plugin: 9.5.3
+- Kotlin: 2.4.21
+- Compose BOM: 2026.02.01
+- compileSdk: 37
+- targetSdk: 37
+- minSdk: 26
+- Java kaynak ve hedef uyumluluğu: 11
+
+Mevcut sürümlerle derleme ve testler başarılıdır.
+Resmi tam sürüm uyumluluğu ayrıca doğrulanacaktır.
+
+## Son test sonuçları
+
+| Kontrol                    | Sonuç            |
+|----------------------------|------------------|
+| Birim testleri             | 72/72 başarılı   |
+| Android testleri           | 8/8 başarılı     |
+| Debug derlemesi            | Başarılı         |
+| Release derlemesi          | Başarılı         |
+| Debug Lint                 | 0 hata, 19 uyarı |
+| Release Lint               | 0 hata, 19 uyarı |
+| Gradle SHA-256 doğrulaması | Başarılı         |
+
+Son gerçek API testi: 13.12.2026
+
+- API işlem süresi: 831 ms
+- Alınan parite sayısı: 9
+- Normalize para birimi sayısı: 8
+- TRY karşılığı oluşturulan yabancı para birimi: 7
+- Piyasa durumu: Kapalı
+- Gösterilen fiyatların güncellik durumu: Eski veri
+
+Bu testler veri katmanını doğrular.
+Arayüzün ve nihai uygulamanın tamamlandığını göstermez.
 
 ## Nihai aşama
 
-- [ ] Arayüz ve veri katmanının entegrasyonu
-- [ ] Uygulama testleri
-- [ ] Ek özelliklerin değerlendirilmesi
-- [ ] Veri kullanım izinlerinin son kontrolü
-- [ ] Proje raporu
-- [ ] Proje sunumu
-- [ ] Teslim
+- [ ] Ortak altyapı onayı
+- [ ] Veri ve arayüz dallarının entegrasyonu
+- [ ] Android yaşam döngüsü bağlantısı
+- [ ] Gerçek çevrimdışı kullanım testi
+- [ ] Uçtan uca arayüz testleri
+- [ ] Yedek API değerlendirmesi
+- [ ] Kalan derleme güvenlik bulgularının değerlendirilmesi
+- [ ] Tam 16 KB uyumluluk kontrolü
+- [ ] Nihai APK kontrolü
+- [ ] Veri kullanım koşullarının son kontrolü
+- [ ] Nihai README ve ekran görüntüleri
+- [ ] Canlı sunum provası
+- [ ] Fiziksel proje raporu
+- [ ] GitHub deposunun teslim için herkese açılması
 
-## Son doğrulanan derleme
+## Teslim takvimi
 
-:app:assembleDebug - BUILD SUCCESSFUL
-:app:testDebugUnitTest - BUILD SUCCESSFUL
+- 17.12.2026: Canlı uygulama sunumu
+- 30.12.2026 saat 17.00: Fiziksel proje raporu
+- 31.12.2026 saat 23.59: GitHub teslimi
 
-Mevcut testlerin başarılı olması yeni API entegrasyonunun
-tamamlandığı anlamına gelmez.
-
-Ortak altyapı v1.1, Pull Request #1 kapsamında ekip onayına ve develop entegrasyonuna hazırlanmıştır.
+Hedef: 16.12.2026 akşamına kadar sunulabilir uygulamanın
+hazırlanması ve doğrulanması.
