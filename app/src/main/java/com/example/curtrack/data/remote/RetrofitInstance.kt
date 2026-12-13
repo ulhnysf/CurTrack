@@ -16,9 +16,9 @@ object RetrofitInstance {
         .callTimeout(20, TimeUnit.SECONDS)
         .build()
 
-    fun createApi(
-        baseUrl: String = BASE_URL
-    ): BiquoteApi {
+    private fun createRetrofit(
+        baseUrl: String
+    ): Retrofit {
         return Retrofit.Builder()
             .baseUrl(baseUrl)
             .client(client)
@@ -26,10 +26,27 @@ object RetrofitInstance {
                 GsonConverterFactory.create()
             )
             .build()
+    }
+
+    fun createApi(
+        baseUrl: String = BASE_URL
+    ): BiquoteApi {
+        return createRetrofit(baseUrl)
             .create(BiquoteApi::class.java)
+    }
+
+    fun createHistoryApi(
+        baseUrl: String = BASE_URL
+    ): BiquoteHistoryApi {
+        return createRetrofit(baseUrl)
+            .create(BiquoteHistoryApi::class.java)
     }
 
     val api: BiquoteApi by lazy {
         createApi()
+    }
+
+    val historyApi: BiquoteHistoryApi by lazy {
+        createHistoryApi()
     }
 }
