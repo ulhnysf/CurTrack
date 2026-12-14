@@ -10,7 +10,9 @@ data class HistoryRequest(
             currency in setOf(
                 "USD", "EUR", "GBP", "JPY",
                 "CHF", "CAD", "AUD"
-            )
+            ) || GoldInstrument.entries.any {
+                it.symbol == currency
+            }
         )
 
         require(interval in setOf("1h", "1d"))

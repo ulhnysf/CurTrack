@@ -4,6 +4,7 @@ import com.example.curtrack.data.remote.BiquoteHistoryApi
 import com.example.curtrack.data.remote.RetrofitInstance
 import com.example.curtrack.domain.HistoryNormalizer
 import com.example.curtrack.model.HistoricalBar
+import com.example.curtrack.model.GoldInstrument
 import java.time.Instant
 
 class HistoryRepository(
@@ -19,13 +20,17 @@ class HistoryRepository(
         limit: Int
     ): List<HistoricalBar> {
 
+        val gold = GoldInstrument.entries.firstOrNull {
+            it.symbol == currency
+        }
+
         require(
             currency in setOf(
                 "USD", "EUR", "GBP", "JPY",
                 "CHF", "CAD", "AUD"
-            )
+            ) || gold != null
         ) {
-            "Unsupported currency."
+            "Unsupported instrument."
         }
 
         require(interval in setOf("1h", "1d")) {
@@ -38,10 +43,10 @@ class HistoryRepository(
 
         val inverse = currency == "JPY"
 
-        val symbol = if (inverse) {
-            "TRYJPY"
-        } else {
-            "${currency}TRY"
+        val symbol = when {
+            gold != null -> gold.symbol
+            inverse -> "TRYJPY"
+            else -> "${currency}TRY"
         }
 
         val response = api.history(
