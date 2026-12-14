@@ -7,6 +7,12 @@ import java.time.Instant
 
 object QuoteNormalizer {
 
+    internal val optionalSymbols = linkedMapOf(
+        "QAR" to "QARTRY_HKN",
+        "SAR" to "SARTRY_HKN",
+        "ZAR" to "TRYZAR"
+    )
+
     val symbols = listOf(
         "USDTRY",
         "EURUSD",
@@ -21,9 +27,9 @@ object QuoteNormalizer {
         "CADTRY",
         "AUDTRY",
         "TRYJPY"
-    )
+    ) + optionalSymbols.values
 
-    val currencies = listOf(
+    internal val requiredCurrencies = listOf(
         "USD",
         "EUR",
         "GBP",
@@ -32,6 +38,9 @@ object QuoteNormalizer {
         "CAD",
         "AUD"
     )
+
+    val currencies =
+        requiredCurrencies + optionalSymbols.keys
 
     const val STALE_SECONDS = 120L
 
@@ -119,7 +128,7 @@ object QuoteNormalizer {
 
         if (
             quote.baseCurrency != "TRY" ||
-            quote.quoteCurrency != "JPY"
+            quote.quoteCurrency !in setOf("JPY", "ZAR")
         ) {
             return null
         }
@@ -149,8 +158,8 @@ object QuoteNormalizer {
             ?.takeIf { it.isFinite() }
 
         return CurrencyQuote(
-            symbol = "JPYTRY",
-            baseCurrency = "JPY",
+            symbol = "${quote.quoteCurrency}TRY",
+            baseCurrency = quote.quoteCurrency,
             quoteCurrency = "TRY",
             mid = mid,
             lastUpdated = quote.lastUpdated,
@@ -255,10 +264,27 @@ object QuoteNormalizer {
     ): RateSnapshot {
 
         val quotes = symbols.mapNotNull { symbol ->
+
+            val dto = raw[symbol]
+
+            if (
+                symbol.endsWith("_HKN") &&
+                !dto?.source.equals(
+                    "hakandoviz",
+                    ignoreCase = true
+                )
+            ) {
+                return@mapNotNull null
+            }
+
+            val pair = symbol.substringBefore('_')
+
             validate(
-                symbol,
-                raw[symbol],
-                now
+                symbol = symbol,
+                dto = dto,
+                now = now,
+                baseCurrency = pair.take(3),
+                quoteCurrency = pair.takeLast(3)
             )?.let {
                 symbol to it
             }
@@ -271,7 +297,7 @@ object QuoteNormalizer {
             "USD" to usd
         )
 
-        for (code in currencies.filter { it != "USD" }) {
+        for (code in requiredCurrencies.filter { it != "USD" }) {
 
             val direct = quotes["${code}TRY"]
                 ?: if (code == "JPY") {
@@ -304,6 +330,30 @@ object QuoteNormalizer {
             )
 
             selected[code] = chosen
+        }
+
+        for ((code, symbol) in optionalSymbols) {
+
+            val rawQuote = quotes[symbol] ?: continue
+
+            val normalized = if (code == "ZAR") {
+                invertTryQuote(rawQuote)
+            } else {
+                rawQuote
+            } ?: continue
+
+            if (
+                normalized.baseCurrency != code ||
+                normalized.quoteCurrency != "TRY"
+            ) {
+                continue
+            }
+
+            if (price(usd.mid / normalized.mid) == null) {
+                continue
+            }
+
+            selected[code] = normalized
         }
 
         val tryRates = selected.mapValues {

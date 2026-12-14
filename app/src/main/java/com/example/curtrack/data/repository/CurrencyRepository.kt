@@ -74,6 +74,10 @@ class CurrencyRepository(
 
         for ((code, oldQuote) in previous.tryQuotes) {
 
+            if (code !in QuoteNormalizer.requiredCurrencies) {
+                continue
+            }
+
             val newQuote = candidate.tryQuotes[code]
                 ?: error("Required currency missing: $code")
 
@@ -121,10 +125,58 @@ class CurrencyRepository(
                 QuoteNormalizer.symbols
             )
 
-            val snapshot = QuoteNormalizer.normalize(
+            val now = clock()
+
+            var snapshot = QuoteNormalizer.normalize(
                 response,
-                clock()
+                now
             )
+
+            val previous = lastSnapshot
+
+            if (previous != null) {
+
+                val previousRaw = cachePayload(previous)
+
+                val merged = response.toMutableMap()
+
+                var retained = false
+
+                for (
+                    (code, symbol) in QuoteNormalizer.optionalSymbols
+                ) {
+
+                    val oldQuote =
+                        previous.tryQuotes[code] ?: continue
+
+                    val newQuote =
+                        snapshot.tryQuotes[code]
+
+                    if (
+                        newQuote == null ||
+                        newQuote.lastUpdated <
+                            oldQuote.lastUpdated
+                    ) {
+
+                        val oldRaw =
+                            previousRaw[symbol] ?: continue
+
+                        merged[symbol] = oldRaw.copy(
+                            stale = true
+                        )
+
+                        retained = true
+                    }
+                }
+
+                if (retained) {
+
+                    snapshot = QuoteNormalizer.normalize(
+                        merged,
+                        now
+                    )
+                }
+            }
 
             validateProgress(
                 previous = lastSnapshot,
