@@ -1,5 +1,7 @@
 package com.example.curtrack.model
 
+import com.example.curtrack.domain.QuoteNormalizer
+
 data class HistoryRequest(
     val currency: String,
     val interval: String
@@ -7,10 +9,8 @@ data class HistoryRequest(
 
     init {
         require(
-            currency in setOf(
-                "USD", "EUR", "GBP", "JPY",
-                "CHF", "CAD", "AUD"
-            ) || GoldInstrument.entries.any {
+            currency in QuoteNormalizer.currencies ||
+                GoldInstrument.entries.any {
                 it.symbol == currency
             }
         )

@@ -152,9 +152,9 @@ class HistoryViewModelTest {
 
             val daily = viewModel.uiState.value.daily
 
-            assertEquals(7, daily.size)
-            assertEquals(7, api.calls.size)
-            assertEquals(7, cache.records.size)
+            assertEquals(10, daily.size)
+            assertEquals(10, api.calls.size)
+            assertEquals(10, cache.records.size)
 
             assertTrue(
                 daily.values.all {
@@ -196,13 +196,13 @@ class HistoryViewModelTest {
 
             advanceUntilIdle()
 
-            assertEquals(7, api.calls.size)
+            assertEquals(10, api.calls.size)
 
             viewModel.refreshDaily(force = true)
 
             advanceUntilIdle()
 
-            assertEquals(14, api.calls.size)
+            assertEquals(20, api.calls.size)
         }
 
     @Test
@@ -217,7 +217,7 @@ class HistoryViewModelTest {
 
             val daily = viewModel.uiState.value.daily
 
-            assertEquals(7, daily.size)
+            assertEquals(10, daily.size)
 
             assertNotNull(
                 daily["EUR"]?.errorMessage
@@ -228,7 +228,7 @@ class HistoryViewModelTest {
             )
 
             assertEquals(
-                6,
+                9,
                 daily.values.count {
                     it.snapshot != null
                 }
@@ -292,7 +292,7 @@ class HistoryViewModelTest {
 
             advanceUntilIdle()
 
-            assertEquals(8, api.calls.size)
+            assertEquals(11, api.calls.size)
 
             viewModel.selectPeriod(
                 HistoryPeriod.ONE_MONTH
@@ -319,7 +319,7 @@ class HistoryViewModelTest {
                 requireNotNull(chart.series).bars.size
             )
 
-            assertEquals(8, api.calls.size)
+            assertEquals(11, api.calls.size)
         }
 
     @Test
@@ -463,7 +463,7 @@ class HistoryViewModelTest {
             advanceUntilIdle()
 
             assertEquals(
-                7,
+                10,
                 viewModel.uiState.value.daily.values.count {
                     it.snapshot != null &&
                         !it.isLoading
@@ -557,4 +557,72 @@ class HistoryViewModelTest {
             assertFalse(chart.history.isLoading)
             assertNull(chart.history.errorMessage)
         }
+
+    @Test
+    fun optionalCurrencyHistoryFailureIsIsolated() =
+        runTest(dispatcher) {
+
+            api.failedSymbols.add("QARTRY_HKN")
+
+            viewModel.refreshDaily()
+
+            advanceUntilIdle()
+
+            val daily = viewModel.uiState.value.daily
+
+            assertEquals(10, daily.size)
+
+            assertNotNull(daily["QAR"]?.errorMessage)
+            assertNull(daily["QAR"]?.snapshot)
+
+            assertNotNull(daily["SAR"]?.snapshot)
+            assertNotNull(daily["ZAR"]?.snapshot)
+            assertNotNull(daily["USD"]?.snapshot)
+
+            assertTrue(
+                api.calls.contains("QARTRY_HKN" to "1d")
+            )
+
+            assertTrue(
+                api.calls.contains("SARTRY_HKN" to "1d")
+            )
+
+            assertTrue(
+                api.calls.contains("TRYZAR" to "1d")
+            )
+        }
+
+    @Test
+    fun dailyRefreshIncludesTenCurrenciesAndThreeGoldInstruments() =
+        runTest(dispatcher) {
+
+            viewModel.refreshDaily(includeGold = true)
+
+            advanceUntilIdle()
+
+            val daily = viewModel.uiState.value.daily
+
+            assertEquals(13, daily.size)
+            assertEquals(13, api.calls.size)
+            assertEquals(13, cache.records.size)
+
+            val expected = setOf(
+                "USD", "EUR", "GBP", "JPY",
+                "CHF", "CAD", "AUD",
+                "QAR", "SAR", "ZAR",
+                "HASTRY_HKN",
+                "XAUUSD",
+                "YENICEYREKALTIN_HKN"
+            )
+
+            assertEquals(expected, daily.keys)
+
+            assertTrue(
+                daily.values.all {
+                    it.dailyStatistics != null &&
+                        !it.isLoading
+                }
+            )
+        }
+
 }

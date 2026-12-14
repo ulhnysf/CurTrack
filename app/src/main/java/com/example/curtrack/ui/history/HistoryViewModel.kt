@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.curtrack.data.local.FileHistoryCache
 import com.example.curtrack.data.repository.CachedHistoryRepository
 import com.example.curtrack.domain.HistoryPeriod
+import com.example.curtrack.domain.QuoteNormalizer
 import com.example.curtrack.model.HistoryRequest
 import com.example.curtrack.model.GoldInstrument
 import kotlinx.coroutines.CancellationException
@@ -31,10 +32,8 @@ class HistoryViewModel(
 
         private const val FRESH_SECONDS = 60L
 
-        private val currencies = listOf(
-            "USD", "EUR", "GBP", "JPY",
-            "CHF", "CAD", "AUD"
-        )
+        private val currencies =
+            QuoteNormalizer.currencies
     }
 
     private val goldSymbols =

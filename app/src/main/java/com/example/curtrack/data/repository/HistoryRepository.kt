@@ -3,6 +3,7 @@ package com.example.curtrack.data.repository
 import com.example.curtrack.data.remote.BiquoteHistoryApi
 import com.example.curtrack.data.remote.RetrofitInstance
 import com.example.curtrack.domain.HistoryNormalizer
+import com.example.curtrack.domain.QuoteNormalizer
 import com.example.curtrack.model.HistoricalBar
 import com.example.curtrack.model.GoldInstrument
 import java.time.Instant
@@ -25,10 +26,8 @@ class HistoryRepository(
         }
 
         require(
-            currency in setOf(
-                "USD", "EUR", "GBP", "JPY",
-                "CHF", "CAD", "AUD"
-            ) || gold != null
+            currency in QuoteNormalizer.currencies ||
+                gold != null
         ) {
             "Unsupported instrument."
         }
@@ -41,11 +40,16 @@ class HistoryRepository(
             "Invalid history limit."
         }
 
-        val inverse = currency == "JPY"
+        val inverse = currency in setOf("JPY", "ZAR")
 
         val symbol = when {
             gold != null -> gold.symbol
-            inverse -> "TRYJPY"
+
+            currency in QuoteNormalizer.optionalSymbols ->
+                QuoteNormalizer.optionalSymbols.getValue(currency)
+
+            currency == "JPY" -> "TRYJPY"
+
             else -> "${currency}TRY"
         }
 
