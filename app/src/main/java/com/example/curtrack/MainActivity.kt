@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.curtrack.ui.contingency.AppNavigation
 import com.example.curtrack.ui.history.HistoryViewModel
+import com.example.curtrack.ui.gold.GoldViewModel
 import com.example.curtrack.ui.theme.CurTrackTheme
 import com.example.curtrack.viewmodel.CurrencyViewModel
 import kotlinx.coroutines.delay
@@ -35,6 +36,13 @@ class MainActivity : ComponentActivity() {
         )[HistoryViewModel::class.java]
     }
 
+    private val goldViewModel by lazy {
+        ViewModelProvider(
+            this,
+            GoldViewModel.Factory(applicationContext)
+        )[GoldViewModel::class.java]
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -49,7 +57,7 @@ class MainActivity : ComponentActivity() {
 
                 while (isActive) {
 
-                    historyViewModel.refreshDaily()
+                    historyViewModel.refreshDaily(includeGold = true)
                     historyViewModel.refreshChartIfNeeded()
 
                     delay(60_000L)
@@ -66,9 +74,24 @@ class MainActivity : ComponentActivity() {
                 val historyState by historyViewModel.uiState
                     .collectAsStateWithLifecycle()
 
+                val goldState by goldViewModel.state
+                    .collectAsStateWithLifecycle()
+
                 AppNavigation(
                     state = state,
                     historyState = historyState,
+                    goldState = goldState,
+                    onStartGold =
+                        goldViewModel::startAutoRefresh,
+                    onStopGold =
+                        goldViewModel::stopAutoRefresh,
+                    onRefreshGold = {
+                        goldViewModel.refresh()
+                        historyViewModel.refreshDaily(
+                            force = true,
+                            includeGold = true
+                        )
+                    },
                     onOpenChart =
                         historyViewModel::openCurrency,
                     onCloseChart =
@@ -100,6 +123,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         currencyViewModel.stopAutoRefresh()
+        goldViewModel.stopAutoRefresh()
         historyViewModel.pauseDaily()
         historyViewModel.pauseChart()
         super.onStop()

@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.example.curtrack.domain.HistoryPeriod
 import com.example.curtrack.domain.HistorySeries
 import com.example.curtrack.model.CurrencyQuote
+import com.example.curtrack.model.GoldInstrument
 import com.example.curtrack.model.HistoricalBar
 import com.example.curtrack.ui.history.ChartUiState
 import com.example.curtrack.ui.history.HistoryDataState
@@ -125,8 +126,11 @@ internal fun CurrencyHistoryScreen(
     daily: HistoryDataState?,
     onBack: () -> Unit,
     onPeriod: (HistoryPeriod) -> Unit,
-    onRetry: () -> Unit
+    onRetry: () -> Unit,
+    gold: GoldInstrument? = null
 ) {
+
+    val priceSuffix = gold?.priceSuffix ?: "₺"
 
     var showArea by rememberSaveable(currency) {
         mutableStateOf(true)
@@ -175,35 +179,42 @@ internal fun CurrencyHistoryScreen(
                     ) {
 
                         Text(
-                            text = "$currency / TRY",
+                            text = gold?.title ?: "$currency / TRY",
                             style =
                                 MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold
                         )
 
-                        Text(
-                            text = title,
-                            style =
-                                MaterialTheme.typography.bodyMedium,
-                            color =
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        if (gold == null) {
+
+                            Text(
+                                text = title,
+                                style =
+                                    MaterialTheme.typography.bodyMedium,
+                                color =
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
 
                     TextButton(onClick = onBack) {
-                        Text("‹ Kurlar")
+                        Text(if (gold != null) "‹ Altın" else "‹ Kurlar")
                     }
                 }
 
                 Text(
-                    text = "Gösterge kuru",
+                    text = if (gold != null) {
+                        "Gösterge fiyatı (${gold.quoteCurrency} / ${gold.unit})"
+                    } else {
+                        "Gösterge kuru"
+                    },
                     style =
                         MaterialTheme.typography.bodyMedium
                 )
 
                 Text(
                     text = quote?.let {
-                        "${chartPrice(it.mid)} ₺"
+                        "${chartPrice(it.mid)} $priceSuffix"
                     } ?: "—",
                     style =
                         MaterialTheme.typography.headlineMedium,
@@ -231,7 +242,12 @@ internal fun CurrencyHistoryScreen(
 
                     Text(
                         text = if (it.isStale) {
-                            "$market · Son geçerli kur"
+                            "Son bildirilen durum: $market · " +
+                                if (gold != null) {
+                                    "Son geçerli fiyat"
+                                } else {
+                                    "Son geçerli kur"
+                                }
                         } else {
                             market
                         },
@@ -357,7 +373,7 @@ internal fun CurrencyHistoryScreen(
                                 " (${formatChangePercent(p)})"
                             }.orEmpty()
 
-                            "${signedChartPrice(it.absolute)} ₺" +
+                            "${signedChartPrice(it.absolute)} $priceSuffix" +
                                 percentage
 
                         } ?: "Veri yok",
@@ -385,7 +401,8 @@ internal fun CurrencyHistoryScreen(
 
                     InteractiveHistoryChart(
                         series = series,
-                        showArea = showArea
+                        showArea = showArea,
+                        priceSuffix = priceSuffix
                     )
 
                     Text(
@@ -512,12 +529,20 @@ internal fun CurrencyHistoryScreen(
                     fontWeight = FontWeight.Bold
                 )
 
-                DailyStatisticsPanel(data = daily)
+                DailyStatisticsPanel(
+                    data = daily,
+                    priceSuffix = priceSuffix,
+                    isGold = gold != null
+                )
             }
         }
 
         Text(
-            text = "Veri kaynağı: biquote",
+            text = if (gold != null) {
+                "Veri kaynağı: biquote / ${gold.providerName}"
+            } else {
+                "Veri kaynağı: biquote"
+            },
             style =
                 MaterialTheme.typography.bodyMedium
         )
@@ -580,7 +605,8 @@ private fun nearestBarIndex(
 @Composable
 private fun InteractiveHistoryChart(
     series: HistorySeries,
-    showArea: Boolean
+    showArea: Boolean,
+    priceSuffix: String
 ) {
 
     val bars = series.bars
@@ -672,7 +698,7 @@ private fun InteractiveHistoryChart(
                 )
 
                 Text(
-                    text = "${chartPrice(selected.close)} ₺",
+                    text = "${chartPrice(selected.close)} $priceSuffix",
                     style =
                         MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
@@ -702,7 +728,8 @@ private fun InteractiveHistoryChart(
                         contentDescription =
                             "Geçmiş fiyat grafiği. " +
                             "Seçili fiyat " +
-                            chartPrice(selected.close)
+                            chartPrice(selected.close) +
+                            " " + priceSuffix
                     }
                     .pointerInput(bars, series.period) {
 

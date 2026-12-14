@@ -83,7 +83,9 @@ internal fun formatChangePercent(value: Double): String {
 
 @Composable
 internal fun DailyStatisticsPanel(
-    data: HistoryDataState?
+    data: HistoryDataState?,
+    priceSuffix: String = "₺",
+    isGold: Boolean = false
 ) {
 
     val statistics = data?.dailyStatistics
@@ -132,14 +134,14 @@ internal fun DailyStatisticsPanel(
             ) {
 
                 DailyMetric(
-                    label = "Günün en yüksek kuru",
-                    value = formatDailyPrice(bar.high) + " ₺",
+                    label = if (isGold) "Günün en yüksek fiyatı" else "Günün en yüksek kuru",
+                    value = formatDailyPrice(bar.high) + " $priceSuffix",
                     modifier = Modifier.weight(1f)
                 )
 
                 DailyMetric(
-                    label = "Günün en düşük kuru",
-                    value = formatDailyPrice(bar.low) + " ₺",
+                    label = if (isGold) "Günün en düşük fiyatı" else "Günün en düşük kuru",
+                    value = formatDailyPrice(bar.low) + " $priceSuffix",
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -166,7 +168,7 @@ internal fun DailyStatisticsPanel(
                     " (${formatChangePercent(value)})"
                 }.orEmpty()
 
-                "${signedPrice(it.absolute)} ₺$percentage"
+                "${signedPrice(it.absolute)} $priceSuffix$percentage"
 
             } ?: "Veri yok"
 

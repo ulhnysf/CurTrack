@@ -36,6 +36,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.curtrack.model.CurrencyQuote
+import com.example.curtrack.model.GoldInstrument
+import com.example.curtrack.ui.gold.GoldScreen
+import com.example.curtrack.ui.gold.GoldUiState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.awaitCancellation
 import com.example.curtrack.domain.HistoryPeriod
 import com.example.curtrack.ui.history.HistoryDataState
 import com.example.curtrack.ui.history.HistoryUiState
@@ -143,6 +150,10 @@ private fun formatTime(seconds: Long?): String {
 fun AppNavigation(
     state: CurrencyUiState,
     historyState: HistoryUiState,
+    goldState: GoldUiState,
+    onStartGold: () -> Unit,
+    onStopGold: () -> Unit,
+    onRefreshGold: () -> Unit,
     onOpenChart: (String) -> Unit,
     onCloseChart: () -> Unit,
     onHistoryPeriod: (HistoryPeriod) -> Unit,
@@ -168,6 +179,44 @@ fun AppNavigation(
         val isHistoryScreen =
             route == "history/{currency}"
 
+        val currentGold = if (isHistoryScreen) {
+
+            GoldInstrument.entries.firstOrNull {
+                it.symbol ==
+                    entry?.arguments?.getString("currency")
+            }
+
+        } else {
+            null
+        }
+
+        val isGoldSection =
+            route == "gold" || currentGold != null
+
+        val lifecycleOwner = LocalLifecycleOwner.current
+
+        val startGold by rememberUpdatedState(onStartGold)
+        val stopGold by rememberUpdatedState(onStopGold)
+
+        LaunchedEffect(isGoldSection, lifecycleOwner) {
+
+            if (isGoldSection) {
+
+                lifecycleOwner.lifecycle.repeatOnLifecycle(
+                    Lifecycle.State.STARTED
+                ) {
+
+                    startGold()
+
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        stopGold()
+                    }
+                }
+            }
+        }
+
         LaunchedEffect(route) {
             if (!isHistoryScreen) {
                 onCloseChart()
@@ -186,17 +235,27 @@ fun AppNavigation(
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
                 AppHeader(
-                    route = route,
-                    refreshing = if (isHistoryScreen) {
-                        historyState.chart?.history?.isLoading
-                            ?: true
+                    route = if (currentGold != null) {
+                        "gold-history"
                     } else {
-                        state.isLoading || state.isRefreshing
+                        route
                     },
-                    onRefresh = if (isHistoryScreen) {
-                        onRefreshChart
-                    } else {
-                        onRefresh
+                    refreshing = when {
+                        isHistoryScreen ->
+                            historyState.chart?.history?.isLoading
+                                ?: true
+
+                        isGoldSection ->
+                            goldState.isLoading ||
+                                goldState.isRetryDelayed
+
+                        else ->
+                            state.isLoading || state.isRefreshing
+                    },
+                    onRefresh = when {
+                        isHistoryScreen -> onRefreshChart
+                        isGoldSection -> onRefreshGold
+                        else -> onRefresh
                     },
                     onInfo = { showInfo = true }
                 )
@@ -225,6 +284,27 @@ fun AppNavigation(
                                 )
                             },
                             label = { Text("Kurlar") }
+                        )
+
+                        NavigationBarItem(
+                            selected = route == "gold",
+                            onClick = {
+                                navController.navigate("gold") {
+                                    popUpTo("rates") {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = {
+                                Text(
+                                    text = "Au",
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            },
+                            label = { Text("Altın") }
                         )
 
                         NavigationBarItem(
@@ -272,32 +352,60 @@ fun AppNavigation(
                     )
                 }
 
+                composable("gold") {
+
+                    GoldScreen(
+                        state = goldState,
+                        daily = historyState.daily,
+                        onOpenHistory = { symbol ->
+
+                            navController.navigate(
+                                "history/$symbol"
+                            ) {
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+
                 composable("history/{currency}") { backStackEntry ->
 
                     val code = backStackEntry.arguments
                         ?.getString("currency")
                         .orEmpty()
 
-                    LaunchedEffect(code) {
+                    val gold = GoldInstrument.entries.firstOrNull {
+                        it.symbol == code
+                    }
+
+                    val validInstrument =
+                        gold != null ||
+                            (
+                                code in state.supportedCurrencies &&
+                                code != "TRY"
+                            )
+
+                    LaunchedEffect(code, validInstrument) {
 
                         if (
-                            code in state.supportedCurrencies &&
-                            code != "TRY" &&
+                            validInstrument &&
                             historyState.chart?.currency != code
                         ) {
                             onOpenChart(code)
                         }
                     }
 
-                    if (
-                        code in state.supportedCurrencies &&
-                        code != "TRY"
-                    ) {
+                    if (validInstrument) {
 
                         CurrencyHistoryScreen(
                             currency = code,
-                            title = currencyName(code),
-                            quote = state.tryQuotes[code],
+                            title = gold?.title ?: currencyName(code),
+                            quote = if (gold != null) {
+                                goldState.quotes[gold]
+                            } else {
+                                state.tryQuotes[code]
+                            },
+                            gold = gold,
                             chart = historyState.chart
                                 ?.takeIf {
                                     it.currency == code
@@ -318,7 +426,7 @@ fun AppNavigation(
                                 navController.popBackStack()
                             }
                         ) {
-                            Text("Geçersiz döviz. Geri dön.")
+                            Text("Geçersiz ürün. Geri dön.")
                         }
                     }
                 }
@@ -395,6 +503,8 @@ private fun AppHeader(
             Text(
                 text = when (route) {
                     "rates" -> "Döviz piyasası"
+                    "gold" -> "Altın piyasası"
+                    "gold-history" -> "Altın ayrıntıları"
                     "history/{currency}" -> "Döviz ayrıntıları"
                     else -> "Döviz çevirici"
                 },
@@ -513,6 +623,22 @@ private fun InformationDialog(
                             "ise UTC tarihine göre gösterilir."
                     )
 
+                    Text(
+                        "Gram altın: Hakan Döviz'in has altın gram " +
+                            "fiyatıdır. Fiziki gram altının işlem " +
+                            "fiyatından farklı olabilir."
+                    )
+
+                    Text(
+                        "Ons altın: ScoreCM üzerinden USD/troy ons " +
+                            "cinsinden gösterilir."
+                    )
+
+                    Text(
+                        "Çeyrek altın: Hakan Döviz'in yeni tarihli " +
+                            "çeyrek altın kotasyonudur."
+                    )
+
                     if (linkError) {
                         Text(
                             text = "Bağlantı açılamadı.",
@@ -576,7 +702,14 @@ private fun MarketStatus(state: CurrencyUiState) {
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             Text(
-                text = market,
+                text = if (
+                    quotes.isNotEmpty() &&
+                    (state.isFromCache || stale)
+                ) {
+                    "Son bildirilen durum: $market"
+                } else {
+                    market
+                },
                 fontWeight = FontWeight.SemiBold
             )
 

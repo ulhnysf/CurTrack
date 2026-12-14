@@ -8,6 +8,7 @@ import com.example.curtrack.data.local.FileHistoryCache
 import com.example.curtrack.data.repository.CachedHistoryRepository
 import com.example.curtrack.domain.HistoryPeriod
 import com.example.curtrack.model.HistoryRequest
+import com.example.curtrack.model.GoldInstrument
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -35,6 +36,9 @@ class HistoryViewModel(
             "CHF", "CAD", "AUD"
         )
     }
+
+    private val goldSymbols =
+        GoldInstrument.entries.map { it.symbol }
 
     private val _uiState =
         MutableStateFlow(HistoryUiState())
@@ -171,7 +175,10 @@ class HistoryViewModel(
         }
     }
 
-    fun refreshDaily(force: Boolean = false) {
+    fun refreshDaily(
+        force: Boolean = false,
+        includeGold: Boolean = false
+    ) {
 
         if (dailyJob?.isActive == true) {
             return
@@ -179,7 +186,13 @@ class HistoryViewModel(
 
         dailyJob = viewModelScope.launch {
 
-            val pending = currencies.filter {
+            val instruments = if (includeGold) {
+                currencies + goldSymbols
+            } else {
+                currencies
+            }
+
+            val pending = instruments.filter {
                 force || !isFresh(dailyData(it))
             }
 
@@ -241,7 +254,7 @@ class HistoryViewModel(
 
     fun openCurrency(currency: String) {
 
-        if (currency !in currencies) {
+        if (currency !in currencies && currency !in goldSymbols) {
             return
         }
 
