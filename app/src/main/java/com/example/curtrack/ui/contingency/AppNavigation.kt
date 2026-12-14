@@ -36,6 +36,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.curtrack.model.CurrencyQuote
+import com.example.curtrack.domain.HistoryPeriod
+import com.example.curtrack.ui.history.HistoryDataState
+import com.example.curtrack.ui.history.HistoryUiState
 import com.example.curtrack.viewmodel.CurrencyUiState
 import java.text.NumberFormat
 import java.time.Instant
@@ -53,6 +56,8 @@ private val LightColors = lightColorScheme(
     primaryContainer = Color(0xFFCCFBF1),
     onPrimaryContainer = Color(0xFF134E4A),
     secondary = Color(0xFF475569),
+    secondaryContainer = Color(0xFFCCFBF1),
+    onSecondaryContainer = Color(0xFF134E4A),
     tertiary = Color(0xFF92400E),
     background = Color(0xFFF1F5F9),
     onBackground = Navy,
@@ -70,6 +75,8 @@ private val DarkColors = darkColorScheme(
     primaryContainer = Color(0xFF134E4A),
     onPrimaryContainer = Color(0xFFCCFBF1),
     secondary = Color(0xFFCBD5E1),
+    secondaryContainer = Color(0xFF134E4A),
+    onSecondaryContainer = Color(0xFFCCFBF1),
     tertiary = Color(0xFFFBBF24),
     background = Color(0xFF0F172A),
     onBackground = Color(0xFFF1F5F9),
@@ -135,6 +142,11 @@ private fun formatTime(seconds: Long?): String {
 @Composable
 fun AppNavigation(
     state: CurrencyUiState,
+    historyState: HistoryUiState,
+    onOpenChart: (String) -> Unit,
+    onCloseChart: () -> Unit,
+    onHistoryPeriod: (HistoryPeriod) -> Unit,
+    onRefreshChart: () -> Unit,
     onRefresh: () -> Unit,
     onAmount: (String) -> Unit,
     onFrom: (String) -> Unit,
@@ -153,6 +165,15 @@ fun AppNavigation(
         val entry by navController.currentBackStackEntryAsState()
         val route = entry?.destination?.route ?: "rates"
 
+        val isHistoryScreen =
+            route == "history/{currency}"
+
+        LaunchedEffect(route) {
+            if (!isHistoryScreen) {
+                onCloseChart()
+            }
+        }
+
         val keyboardVisible =
             WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
@@ -166,14 +187,22 @@ fun AppNavigation(
             topBar = {
                 AppHeader(
                     route = route,
-                    refreshing = state.isLoading ||
-                        state.isRefreshing,
-                    onRefresh = onRefresh,
+                    refreshing = if (isHistoryScreen) {
+                        historyState.chart?.history?.isLoading
+                            ?: true
+                    } else {
+                        state.isLoading || state.isRefreshing
+                    },
+                    onRefresh = if (isHistoryScreen) {
+                        onRefreshChart
+                    } else {
+                        onRefresh
+                    },
                     onInfo = { showInfo = true }
                 )
             },
             bottomBar = {
-                if (!keyboardVisible) {
+                if (!keyboardVisible && !isHistoryScreen) {
                     NavigationBar(
                         containerColor =
                             MaterialTheme.colorScheme.surface
@@ -230,7 +259,68 @@ fun AppNavigation(
                     .consumeWindowInsets(padding)
             ) {
                 composable("rates") {
-                    RatesScreen(state)
+                    RatesScreen(
+                        state = state,
+                        daily = historyState.daily,
+                        onOpenHistory = { code ->
+                            navController.navigate(
+                                "history/$code"
+                            ) {
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+
+                composable("history/{currency}") { backStackEntry ->
+
+                    val code = backStackEntry.arguments
+                        ?.getString("currency")
+                        .orEmpty()
+
+                    LaunchedEffect(code) {
+
+                        if (
+                            code in state.supportedCurrencies &&
+                            code != "TRY" &&
+                            historyState.chart?.currency != code
+                        ) {
+                            onOpenChart(code)
+                        }
+                    }
+
+                    if (
+                        code in state.supportedCurrencies &&
+                        code != "TRY"
+                    ) {
+
+                        CurrencyHistoryScreen(
+                            currency = code,
+                            title = currencyName(code),
+                            quote = state.tryQuotes[code],
+                            chart = historyState.chart
+                                ?.takeIf {
+                                    it.currency == code
+                                },
+                            daily = historyState.daily[code],
+                            onBack = {
+                                onCloseChart()
+                                navController.popBackStack()
+                            },
+                            onPeriod = onHistoryPeriod,
+                            onRetry = onRefreshChart
+                        )
+
+                    } else {
+
+                        TextButton(
+                            onClick = {
+                                navController.popBackStack()
+                            }
+                        ) {
+                            Text("Geçersiz döviz. Geri dön.")
+                        }
+                    }
                 }
 
                 composable("converter") {
@@ -303,10 +393,11 @@ private fun AppHeader(
             }
 
             Text(
-                text = if (route == "rates")
-                    "Döviz piyasası"
-                else
-                    "Döviz çevirici",
+                text = when (route) {
+                    "rates" -> "Döviz piyasası"
+                    "history/{currency}" -> "Döviz ayrıntıları"
+                    else -> "Döviz çevirici"
+                },
                 color = Color(0xFFCBD5E1),
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -373,38 +464,61 @@ private fun InformationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
+        textContentColor = MaterialTheme.colorScheme.onSurface,
         title = {
-            Text("Veri kaynağı ve fiyat bilgisi")
+            Text(
+                text = "Veri kaynağı ve fiyat bilgisi",
+                fontWeight = FontWeight.SemiBold
+            )
         },
         text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ProvideTextStyle(
+                MaterialTheme.typography.bodyLarge
             ) {
-                Text("Veri sağlayıcısı: biquote")
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 420.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement =
+                        Arrangement.spacedBy(14.dp)
+                ) {
 
-                Text(
-                    "Fiyatlar gösterge niteliğindedir. " +
-                        "Bankaların ve döviz bürolarının " +
-                        "işlem fiyatları farklı olabilir."
-                )
-
-                Text(
-                    "Uygulama yaklaşık 10 saniyelik " +
-                        "aralıklarla veri sorgular. " +
-                        "Gerçek fiyat güncelliği piyasa " +
-                        "koşullarına ve sağlayıcıya bağlıdır."
-                )
-
-                Text(
-                    "Bağlantı olmadığında son " +
-                        "kayıtlı kur verileri kullanılır. İlk veri kaydı için internet bağlantısı gerekir."
-                )
-
-                if (linkError) {
                     Text(
-                        "Bağlantı açılamadı.",
-                        color = MaterialTheme.colorScheme.error
+                        text = "Veri sağlayıcısı: biquote",
+                        fontWeight = FontWeight.SemiBold
                     )
+
+                    Text(
+                        "Fiyatlar gösterge niteliğindedir. " +
+                            "Bankaların ve döviz bürolarının " +
+                            "işlem fiyatları farklı olabilir."
+                    )
+
+                    Text(
+                        "Verilerin güncelliği piyasa " +
+                            "koşullarına ve sağlayıcıya bağlıdır."
+                    )
+
+                    Text(
+                        "Bağlantı olmadığında son kayıtlı " +
+                            "veriler kullanılır. İlk veri kaydı " +
+                            "için internet bağlantısı gerekir."
+                    )
+
+                    Text(
+                        "Saatlik kayıtlar cihazın yerel " +
+                            "saatine göre, günlük kayıtlar " +
+                            "ise UTC tarihine göre gösterilir."
+                    )
+
+                    if (linkError) {
+                        Text(
+                            text = "Bağlantı açılamadı.",
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                 }
             }
         },
@@ -428,6 +542,7 @@ private fun InformationDialog(
         }
     )
 }
+
 
 @Composable
 private fun MarketStatus(state: CurrencyUiState) {
@@ -497,20 +612,7 @@ private fun MarketStatus(state: CurrencyUiState) {
                 )
             }
 
-            val earliest = quotes.minOfOrNull { it.lastUpdated }
-            val latest = quotes.maxOfOrNull { it.lastUpdated }
 
-            if (earliest != null && latest != null) {
-                Text(
-                    text = if (earliest == latest) {
-                        "Kur zamanı: ${formatTime(earliest)}"
-                    } else {
-                        "Kur zamanları: ${formatTime(earliest)} – ${formatTime(latest)}"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
 
             state.errorMessage?.let {
                 Text(
@@ -530,7 +632,11 @@ private fun normalizeSearch(value: String): String {
 }
 
 @Composable
-fun RatesScreen(state: CurrencyUiState) {
+fun RatesScreen(
+    state: CurrencyUiState,
+    daily: Map<String, HistoryDataState>,
+    onOpenHistory: (String) -> Unit
+) {
 
     val context = LocalContext.current.applicationContext
     val focusManager = LocalFocusManager.current
@@ -735,6 +841,11 @@ fun RatesScreen(state: CurrencyUiState) {
             RateCard(
                 code = code,
                 quote = state.tryQuotes[code],
+                daily = daily[code],
+                onOpenHistory = {
+                    focusManager.clearFocus()
+                    onOpenHistory(code)
+                },
                 isFavorite = code in favorites,
                 onToggleFavorite = {
                     toggleFavorite(code)
@@ -756,6 +867,8 @@ fun RatesScreen(state: CurrencyUiState) {
 private fun RateCard(
     code: String,
     quote: CurrencyQuote?,
+    daily: HistoryDataState?,
+    onOpenHistory: () -> Unit,
     isFavorite: Boolean,
     onToggleFavorite: () -> Unit
 ) {
@@ -846,22 +959,7 @@ private fun RateCard(
                             MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    Text(
-                        text = when (quote.marketState) {
-                            "open" -> "Piyasa açık"
-                            "closed" -> "Piyasa kapalı"
-                            else -> "Piyasa durumu bilinmiyor"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (
-                            quote.marketState == "open" &&
-                            !quote.isStale
-                        ) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.tertiary
-                        }
-                    )
+
                 }
 
                 Text(
@@ -924,37 +1022,18 @@ private fun RateCard(
                 if (expanded) {
                     HorizontalDivider()
 
-                    Row(
-                        horizontalArrangement =
-                            Arrangement.spacedBy(8.dp)
-                    ) {
-                        Metric(
-                            "Günün en yüksek kuru",
-                            quote.high?.let { formatPrice(it) } ?: "Veri yok",
-                            Modifier.weight(1f)
-                        )
-
-                        Metric(
-                            "Günün en düşük kuru",
-                            quote.low?.let { formatPrice(it) } ?: "Veri yok",
-                            Modifier.weight(1f)
-                        )
-                    }
-
-                    val change = if (
-                        quote.marketState == "open" &&
-                        !quote.isStale &&
-                        quote.dayChangePercent != null
-                    ) {
-                        "%${formatPrice(quote.dayChangePercent)}"
-                    } else {
-                        "—"
-                    }
-
-                    Metric("Günlük değişim", change)
+                    DailyStatisticsPanel(data = daily)
 
 
                 }
+            }
+
+            OutlinedButton(
+                onClick = onOpenHistory,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Grafiği incele ›")
             }
         }
     }

@@ -223,6 +223,22 @@ class HistoryViewModel(
         }
     }
 
+    fun pauseDaily() {
+
+        dailyJob?.cancel()
+
+        dailyJob = null
+
+        _uiState.update { state ->
+
+            state.copy(
+                daily = state.daily.mapValues { (_, data) ->
+                    data.copy(isLoading = false)
+                }
+            )
+        }
+    }
+
     fun openCurrency(currency: String) {
 
         if (currency !in currencies) {
@@ -254,6 +270,38 @@ class HistoryViewModel(
             period = chart.period,
             force = true
         )
+    }
+
+    fun refreshChartIfNeeded() {
+
+        val chart = _uiState.value.chart
+            ?: return
+
+        selectChart(
+            currency = chart.currency,
+            period = chart.period
+        )
+    }
+
+    fun pauseChart() {
+
+        chartJob?.cancel()
+
+        chartJob = null
+
+        _uiState.update { state ->
+
+            state.copy(
+                chart = state.chart?.let { chart ->
+
+                    chart.copy(
+                        history = chart.history.copy(
+                            isLoading = false
+                        )
+                    )
+                }
+            )
+        }
     }
 
     fun closeChart() {

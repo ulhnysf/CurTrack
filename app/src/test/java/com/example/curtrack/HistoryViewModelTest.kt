@@ -431,4 +431,130 @@ class HistoryViewModelTest {
                 "USDTRY" in api.cancelledSymbols
             )
         }
+
+    @Test
+    fun pausingDailyCancelsRefreshAndAllowsRestart() =
+        runTest(dispatcher) {
+
+            api.delayedSymbols.add("USDTRY")
+
+            viewModel.refreshDaily()
+
+            runCurrent()
+
+            viewModel.pauseDaily()
+
+            advanceUntilIdle()
+
+            assertTrue(
+                "USDTRY" in api.cancelledSymbols
+            )
+
+            assertTrue(
+                viewModel.uiState.value.daily.values.all {
+                    !it.isLoading
+                }
+            )
+
+            api.delayedSymbols.clear()
+
+            viewModel.refreshDaily()
+
+            advanceUntilIdle()
+
+            assertEquals(
+                7,
+                viewModel.uiState.value.daily.values.count {
+                    it.snapshot != null &&
+                        !it.isLoading
+                }
+            )
+        }
+
+    @Test
+    fun pausingChartPreservesPeriodAndAllowsResume() =
+        runTest(dispatcher) {
+
+            api.delayedSymbols.add("USDTRY")
+
+            viewModel.openCurrency("USD")
+
+            runCurrent()
+
+            viewModel.selectPeriod(
+                HistoryPeriod.FIVE_DAYS
+            )
+
+            viewModel.pauseChart()
+
+            advanceUntilIdle()
+
+            assertTrue(
+                "USDTRY" in api.cancelledSymbols
+            )
+
+            val paused = requireNotNull(
+                viewModel.uiState.value.chart
+            )
+
+            assertEquals("USD", paused.currency)
+
+            assertEquals(
+                HistoryPeriod.FIVE_DAYS,
+                paused.period
+            )
+
+            assertFalse(paused.history.isLoading)
+
+            api.delayedSymbols.clear()
+
+            viewModel.refreshChartIfNeeded()
+
+            advanceUntilIdle()
+
+            val resumed = requireNotNull(
+                viewModel.uiState.value.chart
+            )
+
+            assertEquals(
+                HistoryPeriod.FIVE_DAYS,
+                resumed.period
+            )
+
+            assertNotNull(resumed.series)
+            assertNotNull(resumed.history.snapshot)
+            assertFalse(resumed.history.isLoading)
+            assertNull(resumed.history.errorMessage)
+        }
+
+    @Test
+    fun automaticChartRefreshReusesFreshData() =
+        runTest(dispatcher) {
+
+            viewModel.openCurrency("USD")
+
+            advanceUntilIdle()
+
+            assertEquals(1, api.calls.size)
+
+            viewModel.refreshChartIfNeeded()
+
+            advanceUntilIdle()
+
+            assertEquals(1, api.calls.size)
+
+            viewModel.refreshChart()
+
+            advanceUntilIdle()
+
+            assertEquals(2, api.calls.size)
+
+            val chart = requireNotNull(
+                viewModel.uiState.value.chart
+            )
+
+            assertNotNull(chart.series)
+            assertFalse(chart.history.isLoading)
+            assertNull(chart.history.errorMessage)
+        }
 }

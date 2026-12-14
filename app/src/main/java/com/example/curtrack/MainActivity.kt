@@ -2,14 +2,22 @@ package com.example.curtrack
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.curtrack.ui.contingency.AppNavigation
+import com.example.curtrack.ui.history.HistoryViewModel
 import com.example.curtrack.ui.theme.CurTrackTheme
 import com.example.curtrack.viewmodel.CurrencyViewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -20,10 +28,34 @@ class MainActivity : ComponentActivity() {
         )[CurrencyViewModel::class.java]
     }
 
+    private val historyViewModel by lazy {
+        ViewModelProvider(
+            this,
+            HistoryViewModel.Factory(applicationContext)
+        )[HistoryViewModel::class.java]
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(
+                android.graphics.Color.TRANSPARENT
+            )
+        )
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+
+                while (isActive) {
+
+                    historyViewModel.refreshDaily()
+                    historyViewModel.refreshChartIfNeeded()
+
+                    delay(60_000L)
+                }
+            }
+        }
 
         setContent {
             CurTrackTheme {
@@ -31,9 +63,26 @@ class MainActivity : ComponentActivity() {
                 val state by currencyViewModel.uiState
                     .collectAsStateWithLifecycle()
 
+                val historyState by historyViewModel.uiState
+                    .collectAsStateWithLifecycle()
+
                 AppNavigation(
                     state = state,
-                    onRefresh = currencyViewModel::loadRates,
+                    historyState = historyState,
+                    onOpenChart =
+                        historyViewModel::openCurrency,
+                    onCloseChart =
+                        historyViewModel::closeChart,
+                    onHistoryPeriod =
+                        historyViewModel::selectPeriod,
+                    onRefreshChart =
+                        historyViewModel::refreshChart,
+                    onRefresh = {
+                        currencyViewModel.loadRates()
+                        historyViewModel.refreshDaily(
+                            force = true
+                        )
+                    },
                     onAmount = currencyViewModel::updateAmount,
                     onFrom = currencyViewModel::selectFromCurrency,
                     onTo = currencyViewModel::selectToCurrency,
@@ -51,6 +100,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         currencyViewModel.stopAutoRefresh()
+        historyViewModel.pauseDaily()
+        historyViewModel.pauseChart()
         super.onStop()
     }
 }
