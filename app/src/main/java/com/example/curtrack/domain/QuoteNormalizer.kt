@@ -41,10 +41,12 @@ object QuoteNormalizer {
         }
     }
 
-    private fun validate(
+    internal fun validate(
         symbol: String,
         dto: BiquoteQuoteDto?,
-        now: Long
+        now: Long,
+        baseCurrency: String = symbol.take(3),
+        quoteCurrency: String = symbol.takeLast(3)
     ): CurrencyQuote? {
 
         if (dto == null || dto.symbol != symbol) {
@@ -88,8 +90,8 @@ object QuoteNormalizer {
 
         return CurrencyQuote(
             symbol = symbol,
-            baseCurrency = symbol.take(3),
-            quoteCurrency = symbol.takeLast(3),
+            baseCurrency = baseCurrency,
+            quoteCurrency = quoteCurrency,
             mid = mid,
             lastUpdated = time,
             bid = if (spreadValid) bid else null,
