@@ -2,7 +2,31 @@
 
 Bu dosyada projedeki önemli değişiklikler tutulur.
 
-## [Unreleased] - Entegre uygulama - 16.12.2026
+## [Unreleased] - Nihai güvenlik ve doğrulama güncellemesi - 17.12.2026
+
+Doğrulanan uygulama ve derleme yapılandırması referansı: `a198fb6`.
+
+### Güvenlik
+
+- AGP 9.5.3 korunarak geçişli derleme sınıf yolu bağımlılıklarının düzeltilmiş sürümleri geçici olarak sabitlendi.
+- OSV ile 261/261 benzersiz paket-sürüm çifti tarandı; uygulama, test ve derleme kapsamlarında 0 eşleşme.
+- Önceki yedi bildirimin 7/7 pozitif kontrolü doğrulandı; güncel bağımlılık grubunda bu bildirimler tespit edilmedi.
+- Kaynak kodları, Git geçmişi, dosya adları ve takipli ikili dosyalar gizlilik açısından incelendi; standart commit yazar bilgileri dışında hassas kişisel bilgi desenlerine ilişkin ek bulgu tespit edilmedi.
+
+### Doğrulamalar
+
+- 200/200 birim testi, her iki emülatörde 16/16 seçili cihaz testi ve ayrı ayrı 21/21 manuel görsel/işlevsel kontrol başarılı.
+- Her iki emülatörde 39/39 çevrimdışı grafik kapsamı; derleme, Lint (0 hata, 20 uyarı / varyant) ve üç APK hizalama kontrolü başarılı.
+- Sekiz yerel kütüphane girdisi ve 24 PT_LOAD segmenti 16 KB hizalama denetiminden geçti. Debug/test APK imzaları doğrulandı; release imzasızdır.
+- Test ve güvenlik sonuçları için README, PROJECT_STATUS ve SECURITY_REVIEW güncellendi.
+
+### Kalan işler
+
+- Ekip onayı, GitHub entegrasyonu, son yayımlama kontrolü, sunum ve fiziksel rapor.
+- Sürüm sabitlemeleri uyumlu AGP güncellemesiyle gereksiz hale geldiğinde kaldırılmalı; bir değişiklik yapılırsa tekrar doğrulanmalı.
+- Fiziksel ARM64 cihaz testi ve ayrı yedek API kapsamında doğrulama yapılmış sayılmaz.
+
+## Entegre uygulama - 16.12.2026 (Tarihsel kayıt)
 
 Kaynak kodu referansı: `5e190d4`. Henüz GitHub teslimi veya imzalı dağıtım yapılmış değildir.
 

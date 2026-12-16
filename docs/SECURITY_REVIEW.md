@@ -1,7 +1,7 @@
 # CurTrack - Güvenlik İncelemesi
 
-İnceleme tarihi: 16.12.2026
-Kaynak kodu referansı: `5e190d4` (tarama ve testler commit öncesindeki aynı kaynak değişiklikleri üzerinde yapıldı).
+İnceleme ve güncelleme tarihi: 16–17.12.2026
+Doğrulanan uygulama ve derleme yapılandırması referansı: `a198fb6`.
 
 ## 1. Uygulama güvenliği
 
@@ -22,9 +22,9 @@ Gradle 9.9.4, resmi HTTPS dağıtım adresi:
 
 Kaynak: [Gradle yayın özetleri](https://gradle.org/release-checksums/).
 
-## 3. Bağımlılık incelemesi
+## 3. Güncel bağımlılık incelemesi
 
-16.12.2026 tarihinde Gradle'ın seçtiği gerçek Maven sürümleri, OSV querybatch uç noktasıyla tarandı. Aynı paket-sürüm çiftleri kapsam içinde bir kez sayıldı; kapsamlar arasında ortak paketler vardır.
+16.12.2026 tarihinde Gradle'ın seçtiği gerçek Maven sürümleri OSV querybatch uç noktasıyla tarandı. Kapsamlar arasında ortak paketler vardır.
 
 | Kapsam | Paket-sürüm çifti | Bildirim |
 |---|---:|---:|
@@ -32,11 +32,11 @@ Kaynak: [Gradle yayın özetleri](https://gradle.org/release-checksums/).
 | Debug runtime | 129 | 0 |
 | Debug unit test runtime | 134 | 0 |
 | Debug Android test runtime | 112 | 0 |
-| Build environment | 113 | 7 |
+| Build environment | 114 | 0 |
 
-Toplam 260 benzersiz paket-sürüm çifti, uygulama ve test kapsamı birleşiminde 150 çift. Altı derleme paketi etkilendi. Her sorgu sonucu alındı. Bu inceleme OSV'nin bilinen kayıtlarıyla sınırlıdır; kaynak kodu sömürülebilirlik analizi ya da bütün olası açıkların bulunmadığının garantisi değildir.
+261 benzersiz paket-sürüm çiftinin tamamı için sorgu sonucu alındı; etkilenen paket ve benzersiz bildirim sayısı 0. Önceki bildirilerin yedi pozitif kontrolü de 7/7 doğrulandı ve güncel bağımlılıklar üzerinde bu bildirimlere rastlanmadı. Bu inceleme tarama tarihindeki bilinen OSV kayıtlarıyla sınırlıdır; bütün olası güvenlik açıklarının yokluğunu veya sömürülebilirlik analizinin tamamlandığını kanıtlamaz.
 
-## 4. Açık derleme güvenlik bulguları
+## 4. Önceki derleme güvenlik bulguları (tarihsel kayıt)
 
 | Paket | Sürüm | GHSA | OSV önem | Kayıttaki düzeltme sınırı |
 |---|---|---|---|---|
@@ -48,36 +48,50 @@ Toplam 260 benzersiz paket-sürüm çifti, uygulama ve test kapsamı birleşimin
 | commons-lang3 | 3.16.0 | [GHSA-j288-q9x7-2f5v](https://osv.dev/vulnerability/GHSA-j288-q9x7-2f5v) | Orta | 3.18.0 |
 | guava | 33.4.0-jre | [GHSA-xxph-c9ww-hj94](https://osv.dev/vulnerability/GHSA-xxph-c9ww-hj94) | Yüksek | 33.7.2-android* |
 
-* Guava için kayıt Android varyantını düzeltme sınırı olarak verir; Gradle JRE varyantı için uygun düzeltme sürümü ayrıca doğrulanmalıdır.
+* Guava için tarihsel kayıt Android varyantını düzeltme sınırı olarak vermiştir. Güncel doğrulamada Gradle JRE varyantı `33.7.2-jre` olarak seçilmiş ve OSV taramasına dahil edilmiştir.
 
-Bulgular AGP 9.5.3 derleme bağımlılık ağından gelir; taranan uygulama/test runtime kapsamlarında eşleşme yoktur. Gerçek sömürülebilirlik değerlendirmesi tamamlanmamıştır ve yedi bildirim açık kalmaktadır.
+İlk taramada bu yedi bildirim AGP 9.5.3 derleme bağımlılık ağında görülmüştür. Düzeltme sonrasındaki nihai taramada güncel bağımlılıklarda bu bildirimlere rastlanmamıştır. Ayrıntılı sömürülebilirlik analizi yapılmış sayılmaz.
 
-## 5. Geçici risk yönetimi
+## 5. Derleme güvenlik iyileştirmesi
 
-- Güvenilmeyen kaynak, derleme girdileri ve harici önbelleklerden kaçınılması.
-- Gerektiğinde güvenlik kontrollerinde `--no-build-cache` kullanılması.
-- 16.12.2026 kontrolünde AGP 9.5.3 kararlı, 9.6.0-rc01 ön sürüm olarak listelenmiştir. [Resmi AGP referansı](https://developer.android.com/reference/tools/gradle-api).
-- Sunum öncesi doğrulanmış kararlı yapı korunur; geçişli sürümler uyumluluk kontrolü olmaksızın zorlanmaz. Bu bir düzeltme değil, geçici risk yönetimidir.
-- GitHub deposu herkese açılmadan önce desteklenen kararlı güncellemeler yeniden değerlendirilmelidir. Sürüm değişirse yeni bağımlılık taraması, derleme, test ve ilgili APK kontrolleri yapılmalıdır.
+AGP 9.5.3 korunmuş ve kök `build.gradle.kts` içindeki derleme sınıf yolu için geçici sürüm sabitlemeleri eklenmiştir:
+
+| Bağımlılık | Seçilen sürüm |
+|---|---|
+| bcprov-jdk18on | 1.85 |
+| bcpkix-jdk18on | 1.85 |
+| bcutil-jdk18on | 1.85 |
+| jdom2 | 2.0.6.1 |
+| jose4j | 0.9.6 |
+| commons-lang3 | 3.18.0 |
+| guava | 33.7.2-jre |
+
+Derleme bağımlılıkları yeniden envanterlendi ve OSV taraması, 200 birim testi, ilgili derlemeler ve Lint tamamlandı. İki emülatörde seçili cihaz testleri ve ayrı ayrı 21 manuel kontrol başarılıdır. Debug ve AndroidTest APK'ları doğrulanan deneme derlemesiyle birebir eşleşti; release APK'nın 116 arşiv girdisinden yalnızca Git sürüm bilgisi metadatası değişti.
+
+Sürüm sabitlemeleri kalıcı bir AGP güncellemesinin yerine geçmez. Uyumlu bir AGP sürümü düzeltmeleri içerdiğinde sabitlemeler kaldırılabilir; sonrasında bağımlılık, derleme, test ve APK kontrolleri tekrarlanmalıdır. Güvenilmeyen derleme girdilerinden kaçınılmalı ve gerektikçe `--no-build-cache` kullanılmalıdır.
 
 ## 6. Git gizli bilgi kontrolü
 
-16.12.2026 tarihinde kaynak commit'i oluşturulmadan önce 36 erişilebilir commit, 157 benzersiz geçmiş/index blob'u ve 109 çalışma ağacı yolu kalıp tabanlı incelendi. Şüpheli eşleşme: 0; şüpheli dosya adı: 0; okuma hatası: 0. 34 ikili dosya tarama işlemi metin kapsamı dışında kaldı. Bu, bütün gizli bilgi türlerinin bulunabileceği anlamına gelmez. Yeni belgeler ve Git entegrasyonu sonrası, yayımlamadan önce kontrol tekrarlanmalıdır.
+16–17.12.2026 tarihlerinde yerel Git veritabanındaki 39 commit, 185 blob (iki erişilemeyen nesne dahil), 507 tree ve 125 reflog kaydı otomatik tarama kapsamında incelendi. Güncel iş ağacı ve geçmiş/index kapsamındaki 23 ikili dosya oluşumu (12 benzersiz içerik) ayrıca incelendi; Gradle Wrapper JAR sürümleri resmî SHA-256 değerleriyle, takipli görseller manuel incelemeyle doğrulandı.
+
+Standart Git yazar ve kaydedici bilgileri dışında hassas kişisel bilgi veya erişim anahtarlarına ilişkin ek desen eşleşmesi tespit edilmedi. Yerel Gradle/IDE ayarları, önbellekler ve derleme çıktıları Git tarafından izlenmez ve yayımlama kapsamına alınmaz. Yerel ve arşiv içerikleri ham bayt taramasına tabi tutuldu; ancak özel ikili önbellek formatlarının tüm semantik içeriğinin çözümlendiği iddia edilmez. Otomatik tarama bilinmeyen veri saklama yöntemlerinin ve tüm olası gizli bilgilerin bulunmasının garantisi değildir.
+
+Nihai belgeler ve Git entegrasyonu sonrası değişen içerikler ve uzak depo kayıtları yayımlanmadan önce tekrar kontrol edilmelidir.
 
 ## 7. Nihai APK kontrolleri
 
-| Paket | Boyut (bayt) | SHA-256 |
-|---|---:|---|
-| Debug | 12982421 | `bd3aa4ba9173719b35847e29f87195cd7a07853aec603391f0acb8c08aff5195` |
-| AndroidTest | 1102885 | `5deeb3e9b66b27b2e6ed95754faff527aace8be1e82019bcebe822c18157b46c` |
-| Release (imzasız) | 2174214 | `abdc569c86bfd7e351d51c0aedda804ebca959eea2daf7b6636acbe68bcfb266` |
+| Paket | SHA-256 |
+|---|---|
+| Debug | `bebb8f957599e56385769cf7baa856ce9a33a7d58374a57cbf82901147b2cfc2` |
+| AndroidTest | `6487f166f0c0e02cb2a1e9709812f513f0c4c16d331a7c1a106bc8290234f541` |
+| Release (imzasız) | `720dd6de55d1bb275146d7d8069f3c0a1766ae67d935d467bd707d9d4435a5f` |
 
 - Üç paket için ZIP 16 KB hizalama doğrulaması başarılı.
-- Native ELF: debug 4, AndroidTest 0, release 4 giriş; 8 girişin PT_LOAD hizalaması 16 KB, hata 0.
-- Debug ve AndroidTest APK v2 imzaları doğrulandı (RSA 2048). Release bilerek imzasız; imzalanıp dağıtıma hazır olduğu iddia edilmez.
-- 4 KB ve 16 KB emülatörlerde seçili cihaz ve çevrimdışı geçmiş testleri başarılı. Fiziksel ARM64 çalışma testi yapılmış sayılmaz.
+- Sekiz native ELF kütüphane girdisi ve 24 PT_LOAD segmenti kontrol edildi; 16 KB hizalama hatası 0.
+- Debug ve AndroidTest APK v2 imzaları doğrulandı. Release bilerek imzasızdır; imzalanıp dağıtıma hazır olduğu iddia edilmez.
+- 4 KB ve 16 KB emülatörlerde seçili cihaz, manuel görsel/işlevsel ve çevrimdışı geçmiş kontrolleri başarılı. Fiziksel ARM64 çalışma testi yapılmış sayılmaz.
 
-APK hash'leri doğrulanmış yerel derlemelere aittir; başka ortamda yeniden derlenen APK'nın birebir hash eşitliği garanti edilmez.
+APK hash'leri `a198fb6` referansındaki doğrulanmış yerel derlemelere aittir; farklı commit veya ortamda yeniden derlenen APK'nın birebir hash eşitliği garanti edilmez. APK'lar kaynak kodu tesliminin parçası olarak depoya eklenmez.
 
 ## 8. Veri sağlayıcısı ve yayımlama
 
@@ -92,5 +106,5 @@ Kaynak kodu deposuna kişisel SDK ayarı, özel anahtar, erişim belirteci, ciha
 - [x] Gradle Wrapper bütünlük kontrolü.
 - [x] Release manifesti, APK imza durumu, ZIP ve ELF hizalama.
 - [x] Çevrimdışı fiyat/geçmiş testi.
-- [ ] Açık derleme güvenlik bildirimlerinin desteklenen sürümle giderilmesi veya güncel risk değerlendirmesi.
+- [x] Önceki derleme güvenlik bildirimleri için sürüm sabitlemeleri ve güncel OSV doğrulaması.
 - [ ] Nihai yayımlama öncesi Git geçmişi, hassas bilgi ve erişim kontrolü.

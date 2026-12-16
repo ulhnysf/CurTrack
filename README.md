@@ -110,22 +110,23 @@ Android cihaz testleri için tek bir bağlı emülatör veya cihazla:
 
 Canlı API ve önceden hazırlanmış çevrimdışı geçmiş testleri ayrı koşullara bağlıdır; ilgili test sınıflarında tanımlı opt-in argümanları kullanılmalıdır. Çevrimdışı testi çalıştırmadan önce bağlantı açıkken gerçek grafik geçmişini hazırlayın. Uygulama verisini silmeyin.
 
-## Son doğrulama — 16.12.2026
+## Son doğrulama — 16–17.12.2026
 
-Kaynak kodu referansı: `5e190d4`.
+Doğrulanan uygulama ve derleme yapılandırması referansı: `a198fb6`.
 
 | Kontrol | Sonuç |
 |---|---|
-| Yerel birim testleri | 200/200 başarılı |
-| Pixel 8 Pro, API 36, 4 KB | 16/16 seçili cihaz testi başarılı |
-| Medium Phone, API 35, 16 KB | 16/16 seçili cihaz testi başarılı |
+| Yerel birim testleri | 200/200 başarılı (22 test sınıfı) |
+| Pixel 8 Pro, API 36, 4 KB | 16/16 seçili cihaz testi; 21/21 manuel görsel ve işlevsel kontrol başarılı |
+| Medium Phone, API 35, 16 KB | 16/16 seçili cihaz testi; 21/21 manuel görsel ve işlevsel kontrol başarılı |
 | Kalıcı çevrimdışı geçmiş | Her iki emülatörde 39/39 grafik |
-| Debug / Release derleme | Başarılı |
+| Debug / Release / AndroidTest derleme | Başarılı |
 | Debug / Release Lint | Her birinde 0 hata, 20 uyarı |
-| APK ZIP ve ELF 16 KB hizalama | Kontrol edilen paketler/segmentler başarılı |
-| OSV uygulama ve test kapsamı | Bilinen eşleşme yok; derleme araçlarında 7 açık bildirim |
+| APK ZIP ve ELF 16 KB hizalama | Üç paket, sekiz kütüphane girdisi ve 24 PT_LOAD segmenti başarılı |
+| OSV bağımlılık incelemesi (16.12.2026) | 261/261 benzersiz paket-sürüm çifti tarandı; 0 eşleşme |
+| Önceki derleme bildirimleri | 7/7 pozitif kontrol doğrulandı; güncel bağımlılıklarda eşleşme yok |
 
-Cihaz testleri emülatörlerde yapılmıştır, fiziksel ARM64 cihaz denemesi yerine geçmez. 39 grafik kapsam testi, 39 ayrı cihaz testi değildir. Ayrıntılar ve açık riskler için aşağıdaki belgeleri inceleyin.
+Cihaz testleri emülatörlerde yapılmıştır; fiziksel ARM64 cihaz denemesi yerine geçmez. 39 grafik kapsam testi, 39 ayrı cihaz testi değildir. Lint uyarıları devam etmektedir. OSV sonucu tarama tarihindeki veri tabanıyla sınırlıdır ve bütün güvenlik açıklarının yokluğunu kanıtlamaz. Derleme sınıf yolu için eklenen geçici bağımlılık sürüm sabitlemeleri ve tekrar doğrulama ayrıntıları güvenlik belgesinde açıklanmıştır. Release APK imzasızdır.
 
 ## Dokümantasyon
 
