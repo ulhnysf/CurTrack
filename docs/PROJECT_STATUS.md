@@ -2,7 +2,7 @@
 
 Son güncelleme: 17.12.2026
 Doğrulanan uygulama ve derleme yapılandırması commit'i: `a198fb6`
-Durum: Uygulama işlevleri entegre edilmiş; nihai otomatik ve manuel kontroller, derleme güvenlik iyileştirmesi ve ilgili yeniden doğrulamalar tamamlanmıştır. Git teslimi, sunum ve fiziksel rapor işlemleri henüz tamamlanmamıştır.
+Durum: Uygulama işlevleri entegre edilmiş; nihai otomatik ve manuel kontroller, derleme güvenlik iyileştirmesi ve ilgili yeniden doğrulamalar tamamlanmıştır. GitHub entegrasyonu tamamlanmıştır. Herkese açık teslim erişimi, sunum ve fiziksel rapor işlemleri beklemektedir.
 
 ## Kapsam
 
@@ -24,14 +24,14 @@ Ortak sözleşme v1.1 tarihsel ortak başlangıç kapsamını korur. QAR, SAR, Z
 
 | Dal | Son doğrulanan commit |
 |---|---|
-| main (yerel/uzak) | 911ea88 |
-| develop (yerel/uzak) | 911ea88 |
+| main (yerel/uzak) | 9ae8e11 |
+| develop (yerel/uzak) | 9ae8e11 |
 | feature/ui (yerel/uzak) | 911ea88 |
 | feature/shared-setup (yerel/uzak) | 04491f1 |
 | feature/data (yerel/uzak) | c840b96 |
-| integration/contingency (yerel, doğrulanan kaynak) | a198fb6 |
+| integration/contingency (yerel/uzak) | 9ae8e11 |
 
-Entegre çalışan uygulama `integration/contingency` dalında bulunmaktadır. Derleme sınıf yolu güvenlik iyileştirmesi `a198fb6` commit'inde uygulanmıştır. Bu gözlemde uzak depoya entegrasyon dalının gönderimi ve main/develop entegrasyonu henüz yapılmamıştır. Ortak altyapı PR #1 açıktır ve ekip onayı beklenmektedir. Dal verileri başka bir üyenin yerelde çalışmadığı anlamına gelmez; katkılar doğrulanmış geçmiş ve ekip beyanına göre raporlanmalıdır.
+17.12.2026 tarihinde doğrulanan uygulama ve belge sürümü `9ae8e11`, geçmiş korunarak main ve develop dallarına fast-forward yöntemiyle entegre edilmiştir. PR #1 ve PR #2 birleştirilmiş durumdadır. Ekip arkadaşının ayrıca onay verdiği teyit edilmemiştir. Tablodaki commit değerleri entegrasyon anındaki durumu gösterir. Daha sonraki belge güncellemeleri uygulama kodunu değiştirmez.
 
 ## Teknik ve işlevsel doğrulama
 
@@ -70,8 +70,8 @@ biquote ana sağlayıcıdır; fiyatlar gösterge niteliğindedir. Verinin ürün
 
 ## Kalan teslim işleri
 
-- [ ] Proje belgelerinin ve son kaynak commit'inin GitHub entegrasyonu.
-- [ ] Ekip ve PR durumunun teyidi; doğru teslim dallarında çalışır kodun bulunması.
+- [x] Proje belgelerinin ve son kaynak commit'inin GitHub entegrasyonu.
+- [x] PR durumlarının ve teslim dallarındaki çalışır kodun doğrulanması. Ekip onayı ayrıca teyit edilmemiştir.
 - [x] Geçici derleme bağımlılığı güvenlik iyileştirmesi ve ilgili yeniden doğrulamalar.
 - [ ] Nihai Git gizli bilgi/izin kontrolü ve GitHub teslim erişimi.
 - [ ] Canlı uygulama sunumu provası ve gerçek ekran görüntüleri.

@@ -20,9 +20,14 @@ Doğrulanan uygulama ve derleme yapılandırması referansı: `a198fb6`.
 - Sekiz yerel kütüphane girdisi ve 24 PT_LOAD segmenti 16 KB hizalama denetiminden geçti. Debug/test APK imzaları doğrulandı; release imzasızdır.
 - Test ve güvenlik sonuçları için README, PROJECT_STATUS ve SECURITY_REVIEW güncellendi.
 
+### GitHub entegrasyonu
+
+- Main ve develop dalları doğrulanan `9ae8e11` sürümüne geçmiş korunarak entegre edildi.
+- PR #1 ve PR #2 birleştirilmiş durumdadır; ekip onayı ayrıca teyit edilmemiştir.
+
 ### Kalan işler
 
-- Ekip onayı, GitHub entegrasyonu, son yayımlama kontrolü, sunum ve fiziksel rapor.
+- Son yayımlama kontrolü, sunum ve fiziksel rapor.
 - Sürüm sabitlemeleri uyumlu AGP güncellemesiyle gereksiz hale geldiğinde kaldırılmalı; bir değişiklik yapılırsa tekrar doğrulanmalı.
 - Fiziksel ARM64 cihaz testi ve ayrı yedek API kapsamında doğrulama yapılmış sayılmaz.
 
