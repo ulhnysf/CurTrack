@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.curtrack.data.local.FileHistoryCache
 import com.example.curtrack.data.repository.CachedHistoryRepository
+import com.example.curtrack.domain.HistoryAnalytics
 import com.example.curtrack.domain.HistoryPeriod
 import com.example.curtrack.domain.QuoteNormalizer
 import com.example.curtrack.model.HistoryRequest
@@ -31,6 +32,8 @@ class HistoryViewModel(
     companion object {
 
         private const val FRESH_SECONDS = 60L
+        private const val HOURLY_CACHE_SECONDS = 3600L
+        private const val HOURLY_RETRY_SECONDS = 900L
 
         private val currencies =
             QuoteNormalizer.currencies
@@ -48,6 +51,8 @@ class HistoryViewModel(
     private var dailyJob: Job? = null
 
     private var chartJob: Job? = null
+
+    private val nextHourlyCheck = mutableMapOf<String, Long>()
 
     private fun isFresh(
         data: HistoryDataState
@@ -176,7 +181,8 @@ class HistoryViewModel(
 
     fun refreshDaily(
         force: Boolean = false,
-        includeGold: Boolean = false
+        includeGold: Boolean = false,
+        prepareHourly: Boolean = false
     ) {
 
         if (dailyJob?.isActive == true) {
@@ -231,6 +237,79 @@ class HistoryViewModel(
                 )
 
                 updateDaily(currency, updated)
+            }
+
+            // Prepare both hourly chart periods even for instruments
+            // the user has never opened. Avoid extra requests when
+            // the daily refresh has no successful network data.
+            if (prepareHourly && instruments.any {
+                    isFresh(dailyData(it))
+                }
+            ) {
+                prepareHourlyHistory(instruments)
+            }
+        }
+    }
+
+    private suspend fun prepareHourlyHistory(instruments: List<String>) {
+
+        for (currency in instruments) {
+
+            val now = clock()
+
+            if (now < (nextHourlyCheck[currency] ?: 0L)) {
+                continue
+            }
+
+            val request = HistoryRequest(currency, "1h")
+            val cached = repository.cachedHistory(request)
+
+            val usable = cached != null && listOf(
+                HistoryPeriod.ONE_DAY,
+                HistoryPeriod.FIVE_DAYS
+            ).all { period ->
+                HistoryAnalytics.series(
+                    snapshot = cached,
+                    period = period,
+                    now = now,
+                    preferStoredWindow = true
+                ).bars.size >= 2
+            }
+
+            if (cached != null && usable &&
+                now - cached.fetchedAt in 0L until HOURLY_CACHE_SECONDS
+            ) {
+                nextHourlyCheck[currency] =
+                    cached.fetchedAt + HOURLY_CACHE_SECONDS
+                continue
+            }
+
+            // Set the retry deadline before the request so failures
+            // do not create a tight loop on the next lifecycle tick.
+            nextHourlyCheck[currency] = now + HOURLY_RETRY_SECONDS
+
+            val result = try {
+                repository.refreshHistory(request)
+            } catch (error: CancellationException) {
+                nextHourlyCheck.remove(currency)
+                throw error
+            } catch (_: Exception) {
+                continue
+            }
+
+            if (!result.isFromCache && result.isPersisted &&
+                listOf(HistoryPeriod.ONE_DAY, HistoryPeriod.FIVE_DAYS)
+                    .all { period ->
+                        HistoryAnalytics.series(
+                            snapshot = result.snapshot,
+                            period = period,
+                            now = clock(),
+                            preferStoredWindow = true
+                        ).bars.size >= 2
+                    }
+            ) {
+                nextHourlyCheck[currency] =
+                    result.snapshot.fetchedAt + HOURLY_CACHE_SECONDS
             }
         }
     }

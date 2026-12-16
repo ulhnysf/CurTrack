@@ -25,6 +25,9 @@ class GoldViewModel(
     private val repository: GoldRepository,
     private val clock: () -> Long = {
         Instant.now().epochSecond
+    },
+    private val elapsedMs: () -> Long = {
+        System.nanoTime() / 1_000_000L
     }
 ) : ViewModel() {
 
@@ -33,6 +36,8 @@ class GoldViewModel(
         const val REFRESH_INTERVAL_MS = 10_000L
 
         const val RETRY_INTERVAL_MS = 60_000L
+
+        const val PREPARATION_INTERVAL_MS = 300_000L
     }
 
     private val _state = MutableStateFlow(
@@ -46,6 +51,12 @@ class GoldViewModel(
         Channel<Unit>(Channel.CONFLATED)
 
     private var refreshJob: Job? = null
+
+    private var autoRefreshRequested = false
+
+    private var lastRefreshFinishedMs: Long? = null
+
+    private var lastRefreshNeedsPreparationRetry = false
 
     private fun aged(
         snapshot: GoldSnapshot?
@@ -65,6 +76,10 @@ class GoldViewModel(
 
         return when {
 
+            snapshot.isFromCache &&
+                snapshot.retained.containsAll(snapshot.quotes.keys) ->
+                "Altın fiyatları güncellenemedi."
+
             snapshot.isFromCache ->
                 "Bazı altın fiyatları güncellenemedi. " +
                     "Son geçerli fiyatlar gösteriliyor."
@@ -76,7 +91,42 @@ class GoldViewModel(
         }
     }
 
+    /**
+     * Prepare real quotes while the app is in the foreground,
+     * even if the gold section has never been opened.
+     * Share the refresh job with the interactive gold screen.
+     */
+    fun prepareCache() {
+
+        if (refreshJob?.isActive == true) {
+            return
+        }
+
+        val minimumInterval = if (lastRefreshNeedsPreparationRetry) {
+            RETRY_INTERVAL_MS
+        } else {
+            PREPARATION_INTERVAL_MS
+        }
+
+        val previous = lastRefreshFinishedMs
+
+        if (previous != null &&
+            elapsedMs() - previous < minimumInterval
+        ) {
+            return
+        }
+
+        launchRefresh()
+    }
+
     fun startAutoRefresh() {
+
+        autoRefreshRequested = true
+
+        launchRefresh()
+    }
+
+    private fun launchRefresh() {
 
         if (refreshJob?.isActive == true) {
             return
@@ -165,12 +215,23 @@ class GoldViewModel(
                         ) {
                             "Altın fiyatları alınamadı."
                         } else {
-                            "Altın fiyatları güncellenemedi. " +
-                                "Son geçerli fiyatlar gösteriliyor."
+                            "Altın fiyatları güncellenemedi."
                         }
                     )
 
                     true
+                }
+
+                lastRefreshFinishedMs = elapsedMs()
+
+                lastRefreshNeedsPreparationRetry =
+                    degraded || _state.value.snapshot?.isPersisted != true
+
+                // A preparation call is a single request. If the
+                // gold section was opened meanwhile, use the same
+                // result and continue its normal refresh loop.
+                if (!autoRefreshRequested) {
+                    break
                 }
 
                 if (degraded) {
@@ -211,6 +272,8 @@ class GoldViewModel(
     }
 
     fun stopAutoRefresh() {
+
+        autoRefreshRequested = false
 
         refreshJob?.cancel()
 

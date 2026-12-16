@@ -100,7 +100,8 @@ object HistoryAnalytics {
     fun series(
         snapshot: HistorySnapshot,
         period: HistoryPeriod,
-        now: Long = Instant.now().epochSecond
+        now: Long = Instant.now().epochSecond,
+        preferStoredWindow: Boolean = false
     ): HistorySeries {
 
         require(
@@ -115,17 +116,46 @@ object HistoryAnalytics {
             .filter { it.openTime <= now }
             .sortedBy { it.openTime }
 
-        var end = now
-        var start = end - period.durationSeconds
-
-        var selected = available.filter {
-            it.openTime > start &&
-                it.openTime <= end
+        // A cached graph retains its original observation window,
+        // rather than losing records as the device clock advances.
+        var end = if (preferStoredWindow && snapshot.fetchedAt > 0L) {
+            minOf(now, snapshot.fetchedAt)
+        } else {
+            now
         }
 
-        var fallback = false
+        var start = end - period.durationSeconds
+
+        fun withinWindow(windowEnd: Long): List<HistoricalBar> {
+            val windowStart = windowEnd - period.durationSeconds
+            return available.filter {
+                it.openTime > windowStart &&
+                    it.openTime <= windowEnd
+            }
+        }
+
+        var selected = withinWindow(end)
+        var fallback = end < now
+
+        if (preferStoredWindow && selected.size < 2 && available.isNotEmpty()) {
+
+            // Find the most recent real window containing a drawable series.
+            // Never manufacture points or extend the requested duration.
+            val stored = available.filter { it.openTime <= end }
+            val bestEnd = stored.asReversed().firstOrNull { bar ->
+                withinWindow(bar.openTime).size >= 2
+            }?.openTime ?: stored.lastOrNull()?.openTime
+
+            if (bestEnd != null) {
+                end = bestEnd
+                start = end - period.durationSeconds
+                selected = withinWindow(end)
+                fallback = true
+            }
+        }
 
         if (
+            !preferStoredWindow &&
             period == HistoryPeriod.ONE_DAY &&
             selected.isEmpty() &&
             available.isNotEmpty()

@@ -38,7 +38,8 @@ class BiquoteLiveApiTest {
 
             val expectedCurrencies = setOf(
                 "USD", "TRY", "EUR", "GBP",
-                "JPY", "CHF", "CAD", "AUD"
+                "JPY", "CHF", "CAD", "AUD",
+                "QAR", "SAR", "ZAR"
             )
 
             assertEquals(

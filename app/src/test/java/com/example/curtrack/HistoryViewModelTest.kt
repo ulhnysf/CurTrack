@@ -625,4 +625,94 @@ class HistoryViewModelTest {
             )
         }
 
+
+    @Test
+    fun offlinePreparationWarmsEveryInstrumentWithoutOpeningCharts() =
+        runTest(dispatcher) {
+
+            viewModel.refreshDaily(includeGold = true, prepareHourly = true)
+            advanceUntilIdle()
+
+            val instruments = viewModel.uiState.value.daily.keys
+            assertEquals(13, instruments.size)
+            assertEquals(26, api.calls.size)
+            assertEquals(26, cache.records.size)
+
+            for (currency in instruments) {
+                for (period in HistoryPeriod.entries) {
+                    val request = HistoryRequest(currency, period.interval)
+                    assertNotNull(cache.records[request])
+                }
+            }
+
+            viewModel.refreshDaily(includeGold = true, prepareHourly = true)
+            advanceUntilIdle()
+
+            assertEquals(26, api.calls.size)
+        }
+
+    @Test
+    fun preparedChartsRemainDrawableInNewOfflineViewModel() =
+        runTest(dispatcher) {
+
+            viewModel.refreshDaily(includeGold = true, prepareHourly = true)
+            advanceUntilIdle()
+
+            val instruments = viewModel.uiState.value.daily.keys
+            assertEquals(13, instruments.size)
+
+            api.offline = true
+            val later = now + 40 * 86_400L
+
+            val restarted = HistoryViewModel(
+                repository = CachedHistoryRepository(
+                    remote = HistoryRepository(api = api, clock = { later }),
+                    cache = cache,
+                    clock = { later }
+                ),
+                clock = { later }
+            )
+
+            try {
+                for (currency in instruments) {
+                    restarted.openCurrency(currency)
+                    advanceUntilIdle()
+
+                    for (period in HistoryPeriod.entries) {
+                        restarted.selectPeriod(period)
+                        advanceUntilIdle()
+
+                        val chart = requireNotNull(restarted.uiState.value.chart)
+                        val series = requireNotNull(chart.series)
+
+                        assertEquals(currency, chart.currency)
+                        assertEquals(period, chart.period)
+                        assertTrue(chart.history.isFromCache)
+                        assertTrue(chart.history.isPersisted)
+                        assertTrue("$currency / $period", series.bars.size >= 2)
+                        assertTrue(series.bars.all {
+                            it in cache.records.getValue(chart.request).bars
+                        })
+                    }
+
+                    restarted.closeChart()
+                }
+            } finally {
+                restarted.viewModelScope.cancel()
+            }
+        }
+
+    @Test
+    fun offlineDailyFailureDoesNotTriggerExtraHourlyNetworkRequests() =
+        runTest(dispatcher) {
+
+            api.offline = true
+
+            viewModel.refreshDaily(includeGold = true, prepareHourly = true)
+            advanceUntilIdle()
+
+            assertEquals(13, api.calls.size)
+            assertTrue(api.calls.all { it.second == "1d" })
+            assertTrue(cache.records.isEmpty())
+        }
 }

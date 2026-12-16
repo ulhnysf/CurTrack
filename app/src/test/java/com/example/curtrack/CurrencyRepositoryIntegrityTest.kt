@@ -102,43 +102,85 @@ class CurrencyRepositoryIntegrityTest {
     }
 
     @Test
-    fun refresh_rejectsRegressionInOneCurrency() = runTest {
+    fun refresh_isolatesRegressionInOneCurrency() = runTest {
 
         val api = FakeApi(sample())
-
-        val repository = CurrencyRepository(
-            api
-        ) { now }
-
+        val repository = CurrencyRepository(api) { now }
         val previous = repository.refresh()
 
         val changed = sample(
-            timestamp = now - 5
+            timestamp = now - 5,
+            usdTry = 55.0
         ).toMutableMap()
-
-        changed["USDJPY"] =
-            changed["USDJPY"]!!.copy(
-                timestamp = Instant.ofEpochSecond(
-                    now - 60
-                ).toString()
-            )
-
+        changed["USDJPY"] = changed.getValue("USDJPY")!!.copy(
+            mid = 100.0,
+            timestamp = Instant.ofEpochSecond(now - 60).toString()
+        )
         api.response = changed
 
-        try {
+        val updated = repository.refresh()
 
-            repository.refresh()
+        assertEquals(55.0, updated.tryRates.getValue("USD"), 1e-9)
+        assertEquals(now - 5, updated.tryQuotes.getValue("EUR").lastUpdated)
+        assertEquals(150.0, updated.quotes.getValue("USDJPY").mid, 1e-9)
+        assertEquals(previous.tryQuotes.getValue("JPY").lastUpdated,
+            updated.tryQuotes.getValue("JPY").lastUpdated)
+        assertTrue(updated.tryQuotes.getValue("JPY").isStale)
+        assertFalse(updated.tryQuotes.getValue("USD").isStale)
+        assertEquals(55.0 / 150.0, updated.tryRates.getValue("JPY"), 1e-9)
+        assertEquals(150.0, updated.rates.getValue("JPY"), 1e-9)
+        assertEquals(updated, repository.cached())
+    }
 
-            fail("Older currency quote accepted.")
+    @Test
+    fun refresh_retainsRegressedDirectAndRecovers() = runTest {
 
-        } catch (_: IllegalStateException) {
-            // Expected.
-        }
+        val api = FakeApi(sample())
+        val repository = CurrencyRepository(api) { now }
+        repository.refresh()
 
-        assertEquals(
-            previous,
-            repository.cached()
+        val older = sample(timestamp = now - 5).toMutableMap()
+        older["EURTRY"] = older.getValue("EURTRY")!!.copy(
+            mid = 40.0,
+            timestamp = Instant.ofEpochSecond(now - 60).toString()
         )
+        older["EURUSD"] = older.getValue("EURUSD")!!.copy(
+            timestamp = Instant.ofEpochSecond(now - 60).toString()
+        )
+        api.response = older
+
+        val retained = repository.refresh()
+        assertEquals(61.0, retained.tryRates.getValue("EUR"), 1e-9)
+        assertEquals(now - 10, retained.tryQuotes.getValue("EUR").lastUpdated)
+        assertTrue(retained.tryQuotes.getValue("EUR").isStale)
+        assertEquals(now - 5, retained.tryQuotes.getValue("GBP").lastUpdated)
+
+        api.response = sample(timestamp = now - 1)
+        val recovered = repository.refresh()
+        assertEquals(now - 1, recovered.tryQuotes.getValue("EUR").lastUpdated)
+        assertFalse(recovered.tryQuotes.getValue("EUR").isStale)
+    }
+
+    @Test
+    fun refresh_usesFreshCrossRateWhenDirectRegresses() = runTest {
+
+        val api = FakeApi(sample())
+        val repository = CurrencyRepository(api) { now }
+        repository.refresh()
+
+        val changed = sample(timestamp = now - 5).toMutableMap()
+        changed["EURTRY"] = changed.getValue("EURTRY")!!.copy(
+            timestamp = Instant.ofEpochSecond(now - 60).toString()
+        )
+        api.response = changed
+
+        val result = repository.refresh()
+        val eur = result.tryQuotes.getValue("EUR")
+        assertTrue(eur.isDerived)
+        assertFalse(eur.isStale)
+        assertEquals(now - 5, eur.lastUpdated)
+        assertEquals(60.0, eur.mid, 1e-9)
+        assertEquals(60.0, result.tryRates.getValue("EUR"), 1e-9)
     }
 
     @Test

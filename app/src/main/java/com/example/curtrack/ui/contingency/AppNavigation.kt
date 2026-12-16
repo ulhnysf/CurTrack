@@ -105,6 +105,9 @@ private fun currencyName(code: String): String =
         "CHF" -> "İsviçre frangı"
         "CAD" -> "Kanada doları"
         "AUD" -> "Avustralya doları"
+        "QAR" -> "Katar riyali"
+        "SAR" -> "Suudi Arabistan riyali"
+        "ZAR" -> "Güney Afrika randı"
         else -> code
     }
 
@@ -118,6 +121,9 @@ private fun currencyFlag(code: String): String =
         "CHF" -> "🇨🇭"
         "CAD" -> "🇨🇦"
         "AUD" -> "🇦🇺"
+        "QAR" -> "🇶🇦"
+        "SAR" -> "🇸🇦"
+        "ZAR" -> "🇿🇦"
         else -> ""
     }
 
@@ -734,12 +740,9 @@ private fun MarketStatus(state: CurrencyUiState) {
                 )
             }
 
-            if (stale) {
+            if (quotes.isNotEmpty() && quotes.all { it.isStale }) {
                 Text(
-                    text = if (quotes.all { it.isStale })
-                        "Son geçerli kurlar gösteriliyor."
-                    else
-                        "Bazı kurlar güncel değil.",
+                    text = "Son geçerli kurlar gösteriliyor.",
                     color = MaterialTheme.colorScheme.tertiary,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -1125,13 +1128,11 @@ private fun RateCard(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
-                        if (quote.isStale) {
-                            Text(
-                                text = "Son geçerli fiyat",
-                                color = MaterialTheme.colorScheme.tertiary,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
+                        Text(
+                            text = "Son geçerli fiyat",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
 
                         Text(
                             text = formatTime(quote.lastUpdated),
@@ -1405,9 +1406,31 @@ fun ConverterScreen(
                     fontWeight = FontWeight.Bold
                 )
 
+                val usesStaleRate =
+                    state.conversionResult != null &&
+                    state.fromCurrency != state.toCurrency &&
+                    (
+                        state.isFromCache ||
+                        listOf(
+                            state.fromCurrency,
+                            state.toCurrency
+                        ).any { code ->
+                            code != "TRY" &&
+                                state.tryQuotes[code]?.isStale == true
+                        }
+                    )
+
                 Text(
-                    text = "Gösterge kuru üzerinden hesaplanır.",
-                    color = Color(0xFF5EEAD4),
+                    text = if (usesStaleRate) {
+                        "Son geçerli gösterge kuru üzerinden hesaplanır."
+                    } else {
+                        "Gösterge kuru üzerinden hesaplanır."
+                    },
+                    color = if (usesStaleRate) {
+                        Color(0xFFFCD34D)
+                    } else {
+                        Color(0xFF5EEAD4)
+                    },
                     style = MaterialTheme.typography.bodySmall
                 )
             }

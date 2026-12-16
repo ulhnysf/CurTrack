@@ -41,7 +41,8 @@ data class ChartUiState(
                 HistoryAnalytics.series(
                     snapshot = it,
                     period = period,
-                    now = evaluatedAt
+                    now = evaluatedAt,
+                    preferStoredWindow = history.isFromCache
                 )
             }
 }

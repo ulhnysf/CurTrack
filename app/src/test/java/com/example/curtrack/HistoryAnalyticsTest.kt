@@ -325,4 +325,104 @@ class HistoryAnalyticsTest {
         assertEquals(2, result.bars.size)
         assertEquals(bar(1), result.bars.last())
     }
+
+    @Test
+    fun offlineDayRetainsOriginalWindowAfterClockAdvances() {
+
+        val stored = snapshot(
+            "1h",
+            bar(23),
+            bar(12),
+            bar(1)
+        )
+
+        val result = HistoryAnalytics.series(
+            snapshot = stored,
+            period = HistoryPeriod.ONE_DAY,
+            now = now + 3 * 86_400L,
+            preferStoredWindow = true
+        )
+
+        assertEquals(stored.bars, result.bars)
+        assertEquals(now, result.windowEndInclusive)
+        assertTrue(result.usesLastAvailableWindow)
+    }
+
+    @Test
+    fun offlineSparseDayUsesLatestDrawableStoredWindow() {
+
+        val stored = snapshot(
+            "1h",
+            bar(90),
+            bar(70),
+            bar(69),
+            bar(1)
+        )
+
+        val result = HistoryAnalytics.series(
+            snapshot = stored,
+            period = HistoryPeriod.ONE_DAY,
+            now = now,
+            preferStoredWindow = true
+        )
+
+        assertEquals(bar(69).openTime, result.windowEndInclusive)
+        assertEquals(listOf(bar(90), bar(70), bar(69)), result.bars)
+        assertEquals(86_400L, result.windowEndInclusive - result.windowStartExclusive)
+        assertTrue(result.usesLastAvailableWindow)
+    }
+
+    @Test
+    fun offlineLongerPeriodsRetainStoredWindows() {
+
+        for (period in listOf(HistoryPeriod.FIVE_DAYS, HistoryPeriod.ONE_MONTH)) {
+
+            val stored = if (period == HistoryPeriod.FIVE_DAYS) {
+                snapshot("1h", bar(110), bar(72), bar(5))
+            } else {
+                snapshot("1d", bar(696), bar(240), bar(48))
+            }
+
+            val result = HistoryAnalytics.series(
+                snapshot = stored,
+                period = period,
+                now = now + 40 * 86_400L,
+                preferStoredWindow = true
+            )
+
+            assertEquals(stored.bars, result.bars)
+            assertEquals(now, result.windowEndInclusive)
+            assertTrue(result.usesLastAvailableWindow)
+        }
+    }
+
+    @Test
+    fun offlineSingleRecordIsNeverDuplicated() {
+
+        val stored = snapshot("1h", bar(72))
+
+        val result = HistoryAnalytics.series(
+            snapshot = stored,
+            period = HistoryPeriod.ONE_DAY,
+            now = now,
+            preferStoredWindow = true
+        )
+
+        assertEquals(stored.bars, result.bars)
+        assertEquals(bar(72).openTime, result.windowEndInclusive)
+    }
+
+    @Test
+    fun offlineEmptySnapshotDoesNotInventRecords() {
+
+        val result = HistoryAnalytics.series(
+            snapshot = snapshot("1h"),
+            period = HistoryPeriod.ONE_DAY,
+            now = now,
+            preferStoredWindow = true
+        )
+
+        assertTrue(result.bars.isEmpty())
+        assertNull(result.change)
+    }
 }

@@ -21,7 +21,8 @@ class HistoryLiveApiTest {
 
     private val currencies = listOf(
         "USD", "EUR", "GBP", "JPY",
-        "CHF", "CAD", "AUD"
+        "CHF", "CAD", "AUD",
+        "QAR", "SAR", "ZAR"
     )
 
     @Before

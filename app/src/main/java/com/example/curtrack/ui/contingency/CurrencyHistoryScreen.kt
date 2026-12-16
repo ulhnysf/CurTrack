@@ -387,11 +387,15 @@ internal fun CurrencyHistoryScreen(
 
                     if (series.usesLastAvailableWindow) {
 
+                        val windowLabel = when (period) {
+                            HistoryPeriod.ONE_DAY -> "24 saatlik"
+                            HistoryPeriod.FIVE_DAYS -> "5 günlük"
+                            HistoryPeriod.ONE_MONTH -> "30 günlük"
+                        }
+
                         Text(
-                            text =
-                                "Son 24 saatte veri yok. " +
-                                "Son mevcut 24 saatlik kayıt " +
-                                "aralığı gösteriliyor.",
+                            text = "Son kullanılabilir $windowLabel " +
+                                "kayıt aralığı gösteriliyor.",
                             color =
                                 MaterialTheme.colorScheme.tertiary,
                             style =

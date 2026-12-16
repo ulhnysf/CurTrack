@@ -388,6 +388,32 @@ class CurrencyRepositoryCacheTest {
         }
 
     @Test
+    fun refresh_retainsRegressedQuoteAcrossRestart() = runTest {
+
+        val api = FakeApi(sample())
+        val cache = FakeCache()
+        val repository = CurrencyRepository(api, cache) { now }
+        repository.refresh()
+
+        val changed = sample(timestamp = now - 5).toMutableMap()
+        changed["USDJPY"] = changed.getValue("USDJPY")!!.copy(
+            timestamp = Instant.ofEpochSecond(now - 60).toString(),
+            mid = 100.0
+        )
+        api.response = changed
+        val updated = repository.refresh()
+
+        val reopened = CurrencyRepository(api, cache) { now }
+        val restored = requireNotNull(reopened.cached())
+
+        assertEquals(updated, restored)
+        assertEquals(150.0, restored.quotes.getValue("USDJPY").mid, 1e-9)
+        assertTrue(restored.tryQuotes.getValue("JPY").isStale)
+        assertEquals(now - 5, restored.tryQuotes.getValue("USD").lastUpdated)
+        assertEquals(2, cache.writeCount)
+    }
+
+    @Test
     fun cached_readsPersistentStorageOnlyOnce() =
         runTest {
 

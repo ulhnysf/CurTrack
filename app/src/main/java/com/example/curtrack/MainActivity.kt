@@ -57,7 +57,12 @@ class MainActivity : ComponentActivity() {
 
                 while (isActive) {
 
-                    historyViewModel.refreshDaily(includeGold = true)
+                    goldViewModel.prepareCache()
+
+                    historyViewModel.refreshDaily(
+                        includeGold = true,
+                        prepareHourly = true
+                    )
                     historyViewModel.refreshChartIfNeeded()
 
                     delay(60_000L)

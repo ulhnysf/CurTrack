@@ -142,6 +142,35 @@ class CurrencyRepository(
 
                 var retained = false
 
+                // A response containing only regressed quotes is not
+                // a successful refresh. Keep the existing error path.
+                check(snapshot.tryQuotes.any { (code, quote) ->
+                    val old = previous.tryQuotes[code]
+                    old == null || quote.lastUpdated >= old.lastUpdated
+                }) {
+                    "No non-regressing currency quote received."
+                }
+
+                // Preserve individual required raw legs independently.
+                // Re-normalization keeps the converter and displayed
+                // prices consistent, including inverse and cross rates.
+                for ((symbol, oldQuote) in previous.quotes) {
+
+                    if (symbol in QuoteNormalizer.optionalSymbols.values) {
+                        continue
+                    }
+
+                    val newQuote = snapshot.quotes[symbol]
+
+                    if (newQuote == null ||
+                        newQuote.lastUpdated < oldQuote.lastUpdated
+                    ) {
+                        val oldRaw = previousRaw.getValue(symbol)!!
+                        merged[symbol] = oldRaw.copy(stale = true)
+                        retained = true
+                    }
+                }
+
                 for (
                     (code, symbol) in QuoteNormalizer.optionalSymbols
                 ) {

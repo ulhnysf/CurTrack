@@ -59,7 +59,7 @@ class CurrencyViewModelFactoryTest {
                     assertSame(first, second)
 
                     assertEquals(
-                        8,
+                        11,
                         first.uiState.value
                             .supportedCurrencies.size
                     )

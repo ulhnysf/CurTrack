@@ -139,39 +139,46 @@ private fun GoldMarketStatus(
 
     val quotes = state.quotes.values
 
-    val marketStates =
-        quotes.map { it.marketState }.toSet()
-
-    val status = when {
+    val market = when {
 
         quotes.isEmpty() ->
-            "Altın piyasası"
+            "Altın verileri bekleniyor"
 
-        state.isFromCache ||
-            quotes.any { it.isStale } ||
-            state.snapshot?.isComplete != true ->
-            "Son alınan piyasa durumu"
-
-        marketStates == setOf("open") ->
-            "Piyasa açık"
-
-        marketStates == setOf("closed") ->
+        quotes.all { it.marketState == "closed" } ->
             "Piyasa kapalı"
 
+        quotes.all { it.marketState == "open" } ->
+            "Piyasa açık"
+
         else ->
-            "Piyasa durumu ürüne göre değişiyor"
+            "Piyasa durumu: Karma veya bilinmiyor"
+    }
+
+    val stale = quotes.any { it.isStale }
+    val allStale = quotes.isNotEmpty() && quotes.all { it.isStale }
+    val allRetained = state.snapshot?.let { snapshot ->
+        snapshot.quotes.isNotEmpty() &&
+            snapshot.retained.containsAll(snapshot.quotes.keys)
+    } == true
+    val status = if (
+        quotes.isNotEmpty() &&
+        (state.isFromCache || stale || state.snapshot?.isComplete != true)
+    ) {
+        "Son bildirilen durum: $market"
+    } else {
+        market
     }
 
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.outlinedCardColors(
             containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
 
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
 
@@ -180,34 +187,40 @@ private fun GoldMarketStatus(
                 fontWeight = FontWeight.SemiBold
             )
 
-            if (
-                state.isLoading &&
-                quotes.isEmpty()
-            ) {
+            if (state.isLoading) {
 
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth()
                 )
-            }
-
-            state.errorMessage?.let { message ->
 
                 Text(
-                    text = message,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium
+                    text = if (quotes.isEmpty())
+                        "Altın fiyatları yükleniyor..."
+                    else
+                        "Altın fiyatları yenileniyor...",
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
 
-            if (
-                state.errorMessage == null &&
-                quotes.any { it.isStale }
-            ) {
-
+            if (allRetained) {
                 Text(
-                    text = "Bazı fiyatlar güncel değil.",
+                    text = "Son kayıtlı veriler kullanılıyor.",
+                    color = MaterialTheme.colorScheme.tertiary
+                )
+            }
+
+            if (allStale) {
+                Text(
+                    text = "Son geçerli fiyatlar gösteriliyor.",
                     color = MaterialTheme.colorScheme.tertiary,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            state.errorMessage?.let { message ->
+                Text(
+                    text = message,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
@@ -352,14 +365,11 @@ private fun GoldRateCard(
 
                     if (quote != null) {
 
-                        if (quote.isStale) {
-
-                            Text(
-                                text = "Son geçerli fiyat",
-                                color = MaterialTheme.colorScheme.tertiary,
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
+                        Text(
+                            text = "Son geçerli fiyat",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
 
                         Text(
                             text = goldTime(

@@ -1,5 +1,6 @@
 package com.example.curtrack.viewmodel
 
+import com.example.curtrack.domain.QuoteNormalizer
 import com.example.curtrack.model.CurrencyQuote
 
 data class CurrencyUiState(
@@ -17,14 +18,9 @@ data class CurrencyUiState(
     val tryQuotes: Map<String, CurrencyQuote> = emptyMap(),
     val isRefreshing: Boolean = false,
     val isFromCache: Boolean = false,
-    val supportedCurrencies: List<String> = listOf(
-        "USD",
-        "TRY",
-        "EUR",
-        "GBP",
-        "JPY",
-        "CHF",
-        "CAD",
-        "AUD"
-    )
+    val supportedCurrencies: List<String> =
+        listOf("USD", "TRY") +
+            QuoteNormalizer.currencies.filterNot {
+                it == "USD"
+            }
 )
