@@ -1,172 +1,82 @@
 # CurTrack - Güncel Proje Durumu
 
-Son güncelleme: 13.12.2026
-Doğrulanan kaynak kodu commit'i: 7bdb45a
+Son güncelleme: 16.12.2026
+Doğrulanan kaynak kodu commit'i: `5e190d4`
+Durum: Uygulama işlevleri entegre edilmiş ve seçili nihai testler tamamlanmıştır. Git teslimi, sunum ve fiziksel rapor işlemleri henüz tamamlanmamıştır.
 
-## Mevcut aşama
+## Kapsam
 
-Veri ve API katmanının temel geliştirmeleri ve testleri
-tamamlandı. Ortak altyapı onayı ve arayüz entegrasyonu
-bekleniyor.
+| Alan | Durum |
+|---|---|
+| 10 yabancı para biriminin TRY karşılığı ve 3 altın fiyatı | Uygulandı |
+| TRY dahil 11 para birimiyle döviz çevirici | Uygulandı |
+| Arama, favoriler, günlük yüksek/düşük/değişim | Uygulandı |
+| 13 varlık × 3 dönem (39 grafik), nokta inceleme | Uygulandı |
+| Ön plan yenileme, fiyat zamanları, hata ve eskilik uyarıları | Uygulandı |
+| Kalıcı fiyat/geçmiş önbelleği, altın ön hazırlığı | Uygulandı |
+| Gündüz/gece temaları ve üç sekmeli navigasyon | Uygulandı |
 
-## Git ve ekip durumu
+Ortak sözleşme v1.1 tarihsel ortak başlangıç kapsamını korur. QAR, SAR, ZAR, altın, geçmiş grafikler ve çevrimdışı kapsam sonradan genişletilmiştir; `CONTRACT.md` değiştirilmemiştir.
 
-| Dal                  | Son doğrulanan commit |
-|----------------------|-----------------------|
-| main                 | 911ea88               |
-| develop              | 911ea88               |
-| feature/shared-setup | 04491f1               |
-| feature/data         | 7bdb45a               |
-| feature/ui           | 911ea88               |
+## Git ve ekip
 
-- Ortak altyapı Pull Request #1 açık.
-- Ekip arkadaşının inceleme onayı bekleniyor.
-- Arayüz geliştiricisinin yerel çalışma durumu doğrulanmadı.
-- Veri katmanı değişiklikleri GitHub'a gönderildi.
-- Ortak teknik sözleşme v1.1 korunuyor.
+16.12.2026 tarihli Git fetch ve yerel kaynak commit'i sonrası gözlem:
 
-## Tamamlanan ortak altyapı
+| Dal | Son doğrulanan commit |
+|---|---|
+| main (yerel/uzak) | 911ea88 |
+| develop (yerel/uzak) | 911ea88 |
+| feature/ui (yerel/uzak) | 911ea88 |
+| feature/shared-setup (yerel/uzak) | 04491f1 |
+| feature/data (yerel/uzak) | c840b96 |
+| integration/contingency (yerel) | 5e190d4 |
 
-- [x] Android Studio ve SDK yapılandırması
-- [x] Kotlin ve Jetpack Compose altyapısı
-- [x] Git ve GitHub çalışma dalları
-- [x] Ortak veri modelleri
-- [x] Ortak teknik sözleşme
-- [x] API araştırması ve seçimi
-- [x] Ortak altyapı Pull Request işlemi
-- [x] Uygulamalı v3.0 geliştirme rehberleri
-- [ ] Ekip onayı
-- [ ] develop dalına entegrasyon
+Entegre çalışan uygulama `integration/contingency` dalında bulunmaktadır. Son commit 21 kaynak/test dosyasını kapsar. Uzak depoya gönderim ve main/develop entegrasyonu henüz doğrulanmamıştır. Ekip arkadaşının yerel çalışması ve ortak altyapı PR'sinin güncel durumu ayrıca teyit edilmelidir. Dal verileri başka bir üyenin yerelde çalışmadığı anlamına gelmez; katkılar doğrulanmış geçmiş ve ekip beyanına göre raporlanmalıdır.
 
-## 1. kişi - Arayüz geliştirme
+## Teknik ve işlevsel doğrulama
 
-Çalışma dalı: feature/ui
+| Kontrol | Sonuç |
+|---|---|
+| Gradle / AGP / Kotlin | 9.9.4 / 9.5.3 / 2.4.21 |
+| Android SDK (min / target / compile) | 26 / 37 / 37 |
+| Birim testleri | 200/200, 22 test sınıfı |
+| Gold ViewModel birim testleri | 17/17 (200 teste dahil) |
+| Pixel_8_Pro, Android 16/API 36, 4 KB | 16/16 seçili cihaz testi |
+| Medium_Phone, Android 15/API 35, 16 KB | 16/16 seçili cihaz testi |
+| OfflineHistoryCoverageTest | Her iki cihazda 39/39 kalıcı çizilebilir grafik |
+| Altın ön hazırlama | Her iki cihazda sekme açılmadan 3/3 fiyat kalıcı önbellekte |
+| Çevrimdışı soğuk başlangıç | Altın önbelleği SHA-256 korunumu doğrulandı |
+| Bağlantı geri geldiğinde toparlanma | Medium'da uygulama açıkken otomatik toparlanma doğrulandı |
+| Gündüz/gece ve çevrimdışı görünüm | Temsilî ekranlarla kontrol edildi |
+| Debug / Release derleme | Başarılı |
+| Debug / Release Lint | Her birinde 0 hata, 20 uyarı |
+| Paket hizalama, manifest ve imza | İlgili kontroller tamamlandı; release imzasız |
+| Gradle Wrapper | Resmi JAR özeti ve dağıtım yapılandırması eşleşti |
 
-Aşağıdaki çalışmaların tamamlanma durumu henüz
-doğrulanmadı.
+Her cihazdaki 16 test, 15 yerel test ile 39 grafiği kapsayan tek geçmiş testinden oluşur. Önceden hazırlanmamış çevrimdışı ilk kurulum için grafik garantisi yoktur. Emülatör testleri fiziksel cihaz ve bütün API seviyeleri doğrulaması değildir.
 
-- [ ] Döviz takip ekranı
-- [ ] Döviz çevirici ekranı
-- [ ] Alış, satış ve orta fiyat gösterimi
-- [ ] Günlük değişim göstergeleri
-- [ ] Piyasa durumu göstergeleri
-- [ ] Veri zamanı ve güncellik göstergeleri
-- [ ] Yüklenme ve yenileme durumları
-- [ ] Hata ve önbellek göstergeleri
-- [ ] Veri kaynağının gösterilmesi
-- [ ] Tema ve navigasyon
-- [ ] Arayüz testleri
+### Kısa performans ölçümü (Pixel 8 Pro emülatörü)
 
-## 2. kişi - Veri ve API geliştirme
+Soğuk başlangıç 1253 ms; 3831 çizilen karede 297 janky kare (%7,75); PSS 87928 → 97553 KB. Ölçüm sırasında aynı süreçte çökme logu gözlenmedi. Bu tek emülatör ölçümü kapsamlı benchmark veya bellek sızıntısının bulunmadığının kanıtı değildir.
 
-Çalışma dalı: feature/data
+## Güvenlik ve veri sınırları
 
-- [x] Altı API sağlayıcısının araştırılması
-- [x] Ana API sağlayıcısının seçilmesi
-- [x] Android internet erişim izni
-- [x] Retrofit ve OkHttp yapılandırması
-- [x] API yanıt modelleri
-- [x] Repository
-- [x] Veri doğrulama
-- [x] Kur normalizasyonu
-- [x] Çapraz kur hesaplamaları
-- [x] Döviz dönüştürme algoritması
-- [x] ViewModel ve StateFlow
-- [x] Manuel yenileme
-- [x] Otomatik yenileme mekanizması
-- [x] Çakışan API isteklerinin önlenmesi
-- [x] Kontrollü yeniden deneme
-- [x] Hata yönetimi
-- [x] Bellek içi önbellek
-- [x] Kalıcı dosya önbelleği
-- [x] ViewModel Factory
-- [x] Giriş doğrulama düzeltmeleri
-- [x] Kur görüntüsü tutarlılığı iyileştirmesi
-- [x] Gradle Version Catalog
-- [x] Gradle ve Kotlin güncellemeleri
-- [x] Ağ güvenliği yapılandırması
-- [x] Bulut yedeklemesinin kapatılması
-- [x] Birim testleri
-- [x] Android cihaz testleri
-- [x] Gerçek API bağlantı testi
-- [ ] Yedek API sağlayıcısının değerlendirilmesi
+16.12.2026 tarihinde 260 benzersiz Maven paket-sürüm çifti OSV ile tarandı. Uygulama ve test kapsamındaki 150 çiftte eşleşme yok; derleme araçlarında 6 pakette 7 bildirim açık. 36 erişilebilir commit ve mevcut kaynak dosyalarında yapılan kalıp tabanlı gizli bilgi taramasında eşleşme, şüpheli dosya adı veya okuma hatası bulunmadı. İkili dosyaların metin taraması sınırlıdır. Nihai repo yayımlanmadan önce güvenlik kontrolünün güncellenmesi gerekir.
 
-## API yapılandırması
+biquote ana sağlayıcıdır; fiyatlar gösterge niteliğindedir. Verinin ürün içinde gösterilmesi ve önbelleklenmesi sağlayıcı koşullarına tabidir, ham veri dağıtımı yapılmaz. Yedek API uygulanmış değildir; kalıcı önbellek ayrı bir hata yönetimi mekanizmasıdır. Ayrıntı: [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
 
-- Sağlayıcı: biquote
-- Base URL: https://biquote.io/
-- Endpoint: api/latest
-- Bağlantı: HTTPS, REST, Retrofit
-- API anahtarı: Gerekmiyor
-- Otomatik yenileme hedefi: 10 saniye
-- Dönüşüm fiyatı: Mid
-- Para birimleri: USD, TRY, EUR, GBP, JPY, CHF, CAD, AUD
-- Farklı para birimleri arasında 56 yönlü dönüşüm
-- Sorgulanan parite sayısı: 9
+## Kalan teslim işleri
 
-Gerçek fiyat güncelliği piyasa koşullarına ve sağlayıcıya
-bağlıdır. Kapalı piyasalarda son geçerli fiyatlar dönebilir.
-
-## Teknik ortam
-
-- Gradle Wrapper: 9.9.4
-- Android Gradle Plugin: 9.5.3
-- Kotlin: 2.4.21
-- Compose BOM: 2026.02.01
-- compileSdk: 37
-- targetSdk: 37
-- minSdk: 26
-- Java kaynak ve hedef uyumluluğu: 11
-
-Mevcut sürümlerle derleme ve testler başarılıdır.
-Resmi tam sürüm uyumluluğu ayrıca doğrulanacaktır.
-
-## Son test sonuçları
-
-| Kontrol                    | Sonuç            |
-|----------------------------|------------------|
-| Birim testleri             | 72/72 başarılı   |
-| Android testleri           | 8/8 başarılı     |
-| Debug derlemesi            | Başarılı         |
-| Release derlemesi          | Başarılı         |
-| Debug Lint                 | 0 hata, 19 uyarı |
-| Release Lint               | 0 hata, 19 uyarı |
-| Gradle SHA-256 doğrulaması | Başarılı         |
-
-Son gerçek API testi: 13.12.2026
-
-- API işlem süresi: 831 ms
-- Alınan parite sayısı: 9
-- Normalize para birimi sayısı: 8
-- TRY karşılığı oluşturulan yabancı para birimi: 7
-- Piyasa durumu: Kapalı
-- Gösterilen fiyatların güncellik durumu: Eski veri
-
-Bu testler veri katmanını doğrular.
-Arayüzün ve nihai uygulamanın tamamlandığını göstermez.
-
-## Nihai aşama
-
-- [ ] Ortak altyapı onayı
-- [ ] Veri ve arayüz dallarının entegrasyonu
-- [ ] Android yaşam döngüsü bağlantısı
-- [ ] Gerçek çevrimdışı kullanım testi
-- [ ] Uçtan uca arayüz testleri
-- [ ] Yedek API değerlendirmesi
-- [ ] Kalan derleme güvenlik bulgularının değerlendirilmesi
-- [ ] Tam 16 KB uyumluluk kontrolü
-- [ ] Nihai APK kontrolü
-- [ ] Veri kullanım koşullarının son kontrolü
-- [ ] Nihai README ve ekran görüntüleri
-- [ ] Canlı sunum provası
-- [ ] Fiziksel proje raporu
-- [ ] GitHub deposunun teslim için herkese açılması
+- [ ] Proje belgelerinin ve son kaynak commit'inin GitHub entegrasyonu.
+- [ ] Ekip ve PR durumunun teyidi; doğru teslim dallarında çalışır kodun bulunması.
+- [ ] Derleme güvenlik bulguları için desteklenen kararlı güncellemelerin tekrar değerlendirilmesi; varsa düzeltme sonrası test.
+- [ ] Nihai Git gizli bilgi/izin kontrolü ve GitHub teslim erişimi.
+- [ ] Canlı uygulama sunumu provası ve gerçek ekran görüntüleri.
+- [ ] Fiziksel proje raporu.
+- [ ] GitHub deposunun teslim için herkese açılması ve bağlantının doğrulanması.
 
 ## Teslim takvimi
 
-- 17.12.2026: Canlı uygulama sunumu
-- 30.12.2026 saat 17.00: Fiziksel proje raporu
-- 31.12.2026 saat 23.59: GitHub teslimi
-
-Hedef: 16.12.2026 akşamına kadar sunulabilir uygulamanın
-hazırlanması ve doğrulanması.
+- 17.12.2026: Canlı uygulama sunumu (proje planındaki tarih).
+- 30.12.2026 saat 17.00: Fiziksel proje raporu.
+- 31.12.2026 saat 23.59: GitHub teslimi.

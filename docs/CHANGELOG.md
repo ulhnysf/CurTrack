@@ -2,7 +2,44 @@
 
 Bu dosyada projedeki önemli değişiklikler tutulur.
 
-## [Unreleased] - Veri ve API katmani - 13.12.2026
+## [Unreleased] - Entegre uygulama - 16.12.2026
+
+Kaynak kodu referansı: `5e190d4`. Henüz GitHub teslimi veya imzalı dağıtım yapılmış değildir.
+
+### Eklenenler
+
+- Kurlar, Altın ve Çevirici sekmeleri; modern Compose arayüzü, arama, kalıcı favoriler, gündüz/gece temaları.
+- QAR, SAR ve ZAR ile TRY karşılığı izlenen yabancı para birimi sayısı 10'a çıktı.
+- Gram, ons ve çeyrek altın; gösterge fiyatı, alış/satış, veri kaynağı ve günlük istatistikler.
+- 13 varlık için 1G, 5G ve 1A grafik desteği (39 varlık-dönem birleşimi); etkileşimli çizgi/alan ve nokta inceleme.
+- Kalıcı geçmiş önbelleği, çevrimdışı grafik erişimi ve altın sekmesi açılmadan önce fiyat hazırlama.
+- CurrencyFreshnessProbeTest, OfflineHistoryCoverageTest, CurrencyUiStateTest ve genişletilmiş repository/history/GoldViewModel testleri.
+
+### İyileştirmeler
+
+- Gerçek son geçerli fiyat zamanının korunması, UTC günlük kayıt ve referans kapanış gösterimi.
+- Eksik/geçersiz fiyat ve geçmiş kayıtlarının doğrulanması; bağlantı hatasında mevcut verinin korunması.
+- Önde çalışan yenilemelerin ve altın ön hazırlama sorgularının kontrollü zamanlaması; yaşam döngüsünde iptal ve istek birleştirme.
+- İlk çevrimdışı çalıştırmada kayıt yoksa veya geçmiş yetersizse dürüst durum gösterimi; fiyat uydurulmaması.
+
+### Doğrulamalar
+
+- 200/200 birim testi (22 sınıf); Gold ViewModel 17/17 bu toplama dahildir.
+- Pixel 8 Pro API 36 / 4 KB ve Medium Phone API 35 / 16 KB üzerinde ayrı ayrı 16/16 seçili cihaz testi.
+- İki cihazda da 39/39 çizilebilir kalıcı grafik; 3/3 altın fiyatının sekme açılmadan kalıcı hazırlığı ve offline SHA-256 korunumu.
+- Debug/Release derleme başarılı; her iki Lint raporunda 0 hata, 20 uyarı.
+- Nihai manifest, ZIP ve native ELF 16 KB hizalama; debug/test APK imzaları doğrulandı. Release imzasızdır.
+- 260 paket-sürüm çifti OSV ile tarandı: runtime/test kapsamında 0 eşleşme, build kapsamında 6 pakette 7 açık bildirim.
+- Gradle Wrapper bütünlüğü ve 36 erişilebilir commit üzerindeki kalıp tabanlı gizli bilgi taraması doğrulandı.
+
+### Açık konular
+
+- GitHub entegrasyonu, ekip/PR durumu, sunum ve fiziksel rapor.
+- Derleme araçlarındaki açık güvenlik bildirimleri; desteklenen kararlı düzeltme sürümlerinin değerlendirilmesi.
+- Yayımlama öncesi Git hassas bilgi ve erişim kontrolü.
+- Ayrı bir yedek API veya fiziksel ARM64 testi yapılmış sayılmaz.
+
+## Veri ve API katmanı - 13.12.2026 (Tarihsel kayıt)
 
 ### Eklenenler
 
