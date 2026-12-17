@@ -25,9 +25,11 @@ Doğrulanan uygulama ve derleme yapılandırması referansı: `a198fb6`.
 - Main ve develop dalları doğrulanan `9ae8e11` sürümüne geçmiş korunarak entegre edildi.
 - PR #1 ve PR #2 birleştirilmiş durumdadır; ekip onayı ayrıca teyit edilmemiştir.
 
+- GitHub deposu 17.12.2026 tarihinde herkese açık hale getirildi; depo görünürlüğü ve varsayılan main dalı GitHub üzerinden doğrulandı.
+
 ### Kalan işler
 
-- Son yayımlama kontrolü, sunum ve fiziksel rapor.
+- Sunum ve fiziksel rapor.
 - Sürüm sabitlemeleri uyumlu AGP güncellemesiyle gereksiz hale geldiğinde kaldırılmalı; bir değişiklik yapılırsa tekrar doğrulanmalı.
 - Fiziksel ARM64 cihaz testi ve ayrı yedek API kapsamında doğrulama yapılmış sayılmaz.
 

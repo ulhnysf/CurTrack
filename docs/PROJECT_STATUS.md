@@ -2,7 +2,7 @@
 
 Son güncelleme: 17.12.2026
 Doğrulanan uygulama ve derleme yapılandırması commit'i: `a198fb6`
-Durum: Uygulama işlevleri entegre edilmiş; nihai otomatik ve manuel kontroller, derleme güvenlik iyileştirmesi ve ilgili yeniden doğrulamalar tamamlanmıştır. GitHub entegrasyonu tamamlanmıştır. Herkese açık teslim erişimi, sunum ve fiziksel rapor işlemleri beklemektedir.
+Durum: Uygulama işlevleri entegre edilmiş; nihai otomatik ve manuel kontroller, derleme güvenlik iyileştirmesi ve ilgili yeniden doğrulamalar tamamlanmıştır. GitHub entegrasyonu ve herkese açık depo erişiminin doğrulanması tamamlanmıştır. Sunum ve fiziksel rapor işlemleri beklemektedir.
 
 ## Kapsam
 
@@ -64,7 +64,7 @@ Soğuk başlangıç 1253 ms; 3831 çizilen karede 297 janky kare (%7,75); PSS 87
 
 16.12.2026 tarihli nihai OSV taramasında 261 benzersiz Maven paket-sürüm çiftinin tamamı sorgulandı; uygulama, test ve derleme kapsamlarında eşleşme bulunmadı. Önceki yedi bildirimin pozitif kontrolleri doğru sonuç verdi ve güncel bağımlılık grubunda yeniden tespit edilmedi. AGP 9.5.3 korunmuş, geçişli derleme bağımlılıkları için geçici sürüm sabitlemeleri uygulanmış ve test edilmiştir. Sonuç, tarama tarihindeki bilinen bildirilerle sınırlıdır.
 
-Kaynak metinleri, Git geçmişi, dosya adları ve benzersiz takipli ikili dosyalar incelendi. Hassas kimlik, erişim anahtarı veya benzeri gizli veri desenlerine ilişkin ek bulgu tespit edilmedi; standart Git yazar bilgileri geçmişte bulunabilir. Yalnızca kaynak ve gerekli belgeler paylaşılacaktır; yerel ayarlar, önbellekler, derleme çıktıları, ham piyasa verisi ve doğrulama logları depo dışında tutulur. Nihai yayımlama öncesinde değişen içerik ve uzak depo tekrar kontrol edilir.
+Kaynak metinleri, Git geçmişi, dosya adları ve benzersiz takipli ikili dosyalar incelendi. Hassas kimlik, erişim anahtarı veya benzeri gizli veri desenlerine ilişkin ek bulgu tespit edilmedi; standart Git yazar bilgileri geçmişte bulunabilir. Yalnızca kaynak ve gerekli belgeler paylaşılacaktır; yerel ayarlar, önbellekler, derleme çıktıları, ham piyasa verisi ve doğrulama logları depo dışında tutulur. Nihai yayımlama öncesinde değişen içerik ve uzak depo kontrol edilmiştir. Depo 17.12.2026 tarihinde herkese açık hale getirilmiş ve GitHub üzerinden doğrulanmıştır.
 
 biquote ana sağlayıcıdır; fiyatlar gösterge niteliğindedir. Verinin ürün içinde gösterilmesi ve önbelleklenmesi sağlayıcı koşullarına tabidir, ham veri dağıtımı yapılmaz. Yedek API uygulanmış değildir; kalıcı önbellek ayrı bir hata yönetimi mekanizmasıdır. Ayrıntı: [SECURITY_REVIEW.md](SECURITY_REVIEW.md).
 
@@ -73,10 +73,10 @@ biquote ana sağlayıcıdır; fiyatlar gösterge niteliğindedir. Verinin ürün
 - [x] Proje belgelerinin ve son kaynak commit'inin GitHub entegrasyonu.
 - [x] PR durumlarının ve teslim dallarındaki çalışır kodun doğrulanması. Ekip onayı ayrıca teyit edilmemiştir.
 - [x] Geçici derleme bağımlılığı güvenlik iyileştirmesi ve ilgili yeniden doğrulamalar.
-- [ ] Nihai Git gizli bilgi/izin kontrolü ve GitHub teslim erişimi.
+- [x] Nihai Git gizli bilgi/izin kontrolü ve GitHub teslim erişiminin doğrulanması.
 - [ ] Canlı uygulama sunumu provası ve gerçek ekran görüntüleri.
 - [ ] Fiziksel proje raporu.
-- [ ] GitHub deposunun teslim için herkese açılması ve bağlantının doğrulanması.
+- [x] GitHub deposunun teslim için herkese açılması ve bağlantının doğrulanması: https://github.com/ulhnysf/CurTrack
 
 ## Teslim takvimi
 
