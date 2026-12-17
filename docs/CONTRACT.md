@@ -1,4 +1,4 @@
-# CurTrack - Ortak Proje Sözleşmesi v1.1
+# CurTrack - Ortak Proje Sözleşmesi 
 
 ## 1. Proje bilgileri
 
