@@ -130,7 +130,7 @@ Cihaz testleri emülatörlerde yapılmıştır; fiziksel ARM64 cihaz denemesi ye
 
 ## Dokümantasyon
 
-- [Ortak proje sözleşmesi](docs/CONTRACT.md) (v1.1, ortak başlangıç kapsamı)
+- [Ortak proje sözleşmesi](docs/CONTRACT.md) 
 - [Güncel proje durumu](docs/PROJECT_STATUS.md)
 - [Değişiklik geçmişi](docs/CHANGELOG.md)
 - [Güvenlik incelemesi](docs/SECURITY_REVIEW.md)
