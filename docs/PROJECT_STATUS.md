@@ -1,8 +1,10 @@
 # CurTrack - Güncel Proje Durumu
 
-Son güncelleme: 17.12.2026
+Son belge güncellemesi: 29.12.2026
+
 Doğrulanan uygulama ve derleme yapılandırması commit'i: `a198fb6`
-Durum: Uygulama işlevleri entegre edilmiş; nihai otomatik ve manuel kontroller, derleme güvenlik iyileştirmesi ve ilgili yeniden doğrulamalar tamamlanmıştır. GitHub entegrasyonu ve herkese açık depo erişiminin doğrulanması tamamlanmıştır. Sunum ve fiziksel rapor işlemleri beklemektedir.
+
+Durum: Uygulama işlevleri entegre edilmiş; nihai otomatik ve manuel kontroller, derleme güvenlik iyileştirmesi ve ilgili yeniden doğrulamalar tamamlanmıştır. GitHub entegrasyonu, herkese açık depo erişiminin doğrulanması ve 17.12.2026 tarihli canlı sınıf sunumu tamamlanmıştır. Final raporu taslağı hazırlanmıştır; nihai kontrol, fiziksel teslim ve LMS üzerinden PDF teslimi henüz tamamlanmış olarak teyit edilmemiştir.
 
 ## Kapsam
 
@@ -16,7 +18,7 @@ Durum: Uygulama işlevleri entegre edilmiş; nihai otomatik ve manuel kontroller
 | Kalıcı fiyat/geçmiş önbelleği, altın ön hazırlığı | Uygulandı |
 | Gündüz/gece temaları ve üç sekmeli navigasyon | Uygulandı |
 
-Ortak sözleşme v1.1 tarihsel ortak başlangıç kapsamını korur. QAR, SAR, ZAR, altın, geçmiş grafikler ve çevrimdışı kapsam sonradan genişletilmiştir; `CONTRACT.md` değiştirilmemiştir.
+Ortak sözleşmenin başlangıç kapsamı tarihsel kayıt olarak korunmuştur. QAR, SAR, ZAR, altın, geçmiş grafikler ve çevrimdışı kapsam sonradan genişletilmiştir; [CONTRACT.md](CONTRACT.md) nihai uygulama kapsamını ayrı bir bölümde açıklar.
 
 ## Git ve ekip
 
@@ -31,7 +33,7 @@ Ortak sözleşme v1.1 tarihsel ortak başlangıç kapsamını korur. QAR, SAR, Z
 | feature/data (yerel/uzak) | c840b96 |
 | integration/contingency (yerel/uzak) | 9ae8e11 |
 
-17.12.2026 tarihinde doğrulanan uygulama ve belge sürümü `9ae8e11`, geçmiş korunarak main ve develop dallarına fast-forward yöntemiyle entegre edilmiştir. PR #1 ve PR #2 birleştirilmiş durumdadır. Ekip arkadaşının ayrıca onay verdiği teyit edilmemiştir. Tablodaki commit değerleri entegrasyon anındaki durumu gösterir. Daha sonraki belge güncellemeleri uygulama kodunu değiştirmez.
+17.12.2026 tarihinde doğrulanan uygulama ve belge sürümü `9ae8e11`, geçmiş korunarak main ve develop dallarına fast-forward yöntemiyle entegre edilmiştir. PR #1 ve PR #2 birleştirilmiş durumdadır. Ekip arkadaşının ayrıca onay verdiği teyit edilmemiştir. Tablodaki commit değerleri entegrasyon anındaki durumu gösterir. 29.12.2026 tarihinde bu belge güncellemesinden önce GitHub main dalı `5c8b2b5` olarak doğrulanmıştır; bu referans ile `a198fb6` arasındaki değişiklikler belgelere aittir. Bu belge güncellemesi de uygulama kaynak kodunu ve derleme yapılandırmasını değiştirmez. Yerel dal durumunun 29.12.2026 tarihinde yeniden doğrulandığı varsayılmamalıdır.
 
 ## Teknik ve işlevsel doğrulama
 
@@ -74,12 +76,18 @@ biquote ana sağlayıcıdır; fiyatlar gösterge niteliğindedir. Verinin ürün
 - [x] PR durumlarının ve teslim dallarındaki çalışır kodun doğrulanması. Ekip onayı ayrıca teyit edilmemiştir.
 - [x] Geçici derleme bağımlılığı güvenlik iyileştirmesi ve ilgili yeniden doğrulamalar.
 - [x] Nihai Git gizli bilgi/izin kontrolü ve GitHub teslim erişiminin doğrulanması.
-- [ ] Canlı uygulama sunumu provası ve gerçek ekran görüntüleri.
-- [ ] Fiziksel proje raporu.
+- [x] Canlı sınıf sunumu (17.12.2026).
+- [x] README içinde gerçek uygulama ekran görüntülerinin yer alması.
+- [x] Final proje raporu taslağının hazırlanması.
+- [ ] Final raporunun nihai kontrolü.
+- [ ] Fiziksel proje raporunun teslimi.
+- [ ] Final proje raporunun LMS üzerinden PDF olarak teslimi.
 - [x] GitHub deposunun teslim için herkese açılması ve bağlantının doğrulanması: https://github.com/ulhnysf/CurTrack
 
 ## Teslim takvimi
 
-- 17.12.2026: Canlı uygulama sunumu (proje planındaki tarih).
-- 30.12.2026 saat 17.00: Fiziksel proje raporu.
-- 31.12.2026 saat 23.59: GitHub teslimi.
+- 17.12.2026: Canlı uygulama sunumu (tamamlandı).
+- 30.12.2026 saat 17.00: Fiziksel proje raporu son teslimi.
+- 31.12.2026 saat 23.59: GitHub kaynak kodu ve LMS PDF raporu son teslimi.
+
+Final raporu öğrenci numaraları içerdiğinden herkese açık kaynak kodu deposuna eklenmez.

@@ -2,6 +2,14 @@
 
 Anlık döviz takip, döviz çevirici, altın fiyatları ve geçmiş fiyat grafikleri sunan Android uygulaması. Mobil Sistemlerde Uygulama Geliştirme dersi kapsamında Kotlin ve Jetpack Compose ile geliştirilmiştir.
 
+## Uygulama ekranları
+
+| Kurlar | Altın | Çevirici |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/curtrack-kurlar.png" alt="Kurlar: döviz arama, favoriler ve ayrıntılı kur kartı" width="260"> | <img src="docs/screenshots/curtrack-altin.png" alt="Altın: gram altın fiyatı ve günlük istatistikler" width="260"> | <img src="docs/screenshots/curtrack-cevirici.png" alt="Çevirici: USD ile TRY arasında gösterge kuru üzerinden dönüşüm" width="260"> |
+
+Gerçek CurTrack ekran görüntüleri, 16.12.2026 tarihli Pixel 8 Pro (API 36) emülatör doğrulamasından alınmıştır. Görüntülerdeki fiyatlar çekim anına aittir; güncel kur olarak kullanılmamalıdır. Veri sağlayıcısı: [biquote](https://biquote.io/).
+
 ## Projenin amacı
 
 Farklı para birimlerinin TRY karşılıklarını takip etmek, geçerli gösterge kurlarıyla dönüşüm yapmak ve geçmiş piyasa verisini anlaşılır bir mobil arayüzde incelemek. Bağlantı kesildiğinde son geçerli kayıtları korumak ve kullanıcının verinin güncelliğini değerlendirebilmesini sağlamak.
@@ -130,7 +138,7 @@ Cihaz testleri emülatörlerde yapılmıştır; fiziksel ARM64 cihaz denemesi ye
 
 ## Dokümantasyon
 
-- [Ortak proje sözleşmesi](docs/CONTRACT.md) 
-- [Güncel proje durumu](docs/PROJECT_STATUS.md)
+- [Ortak proje sözleşmesi ve nihai uygulama kapsamı](docs/CONTRACT.md)
+- [Güncel proje durumu ve teslim takvimi](docs/PROJECT_STATUS.md)
 - [Değişiklik geçmişi](docs/CHANGELOG.md)
 - [Güvenlik incelemesi](docs/SECURITY_REVIEW.md)

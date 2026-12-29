@@ -1,6 +1,9 @@
 # CurTrack - Güvenlik İncelemesi
 
-İnceleme ve güncelleme tarihi: 16–17.12.2026
+Teknik inceleme tarihi: 16–17.12.2026
+
+Son belge güncellemesi: 29.12.2026
+
 Doğrulanan uygulama ve derleme yapılandırması referansı: `a198fb6`.
 
 ## 1. Uygulama güvenliği
@@ -76,7 +79,9 @@ Sürüm sabitlemeleri kalıcı bir AGP güncellemesinin yerine geçmez. Uyumlu b
 
 Standart Git yazar ve kaydedici bilgileri dışında hassas kişisel bilgi veya erişim anahtarlarına ilişkin ek desen eşleşmesi tespit edilmedi. Yerel Gradle/IDE ayarları, önbellekler ve derleme çıktıları Git tarafından izlenmez ve yayımlama kapsamına alınmaz. Yerel ve arşiv içerikleri ham bayt taramasına tabi tutuldu; ancak özel ikili önbellek formatlarının tüm semantik içeriğinin çözümlendiği iddia edilmez. Otomatik tarama bilinmeyen veri saklama yöntemlerinin ve tüm olası gizli bilgilerin bulunmasının garantisi değildir.
 
-Nihai belgeler ve Git entegrasyonu sonrası değişen içerikler ve uzak depo kayıtları yayımlanmadan önce tekrar kontrol edilmelidir.
+17.12.2026 tarihinde nihai yayımlama öncesinde değişen içerikler ve uzak depo erişimi kontrol edilmiş, depo herkese açık hale getirilmiştir. Daha sonraki değişikliklerde paylaşılacak yeni içerik ayrıca incelenmelidir.
+
+29.12.2026 tarihli belge güncellemesinde README için kullanılan üç gerçek uygulama ekran görüntüsü görsel olarak incelenmiş; görüntülerde kişisel hesap bilgisi, öğrenci numarası, kişisel klasör yolu veya erişim anahtarı görünmemiştir. Görseller yalnızca emülatör penceresini ve uygulamanın arayüzünü gösterir. Bu kontrol yeni bir bütün Git geçmişi taraması, cihaz testi veya bağımlılık taraması değildir.
 
 ## 7. Nihai APK kontrolleri
 
@@ -97,7 +102,7 @@ APK hash'leri `a198fb6` referansındaki doğrulanmış yerel derlemelere aittir;
 
 [biquote kullanım koşulları](https://api.biquote.io/terms.html) 16.12.2026 tarihinde incelendi. Uygulama içinde fiyat/geçmiş gösterimi ve ürün içi önbellek koşullu olarak izin verilen kullanım kapsamındadır. Ham veri akışını veya kayıtlı fiyat verisini ayrı bir veri ürünü veya herkese açık API olarak dağıtmamak gerekir. Üçüncü taraf veri kaynaklarının hakları ve koşulları ayrıca geçerli olabilir. Fiyatların kesin işlem fiyatı olduğu iddia edilmez; ücretsiz servis için kesintisiz erişim garantisi yoktur.
 
-Kaynak kodu deposuna kişisel SDK ayarı, özel anahtar, erişim belirteci, cihaz önbelleği veya ham fiyat arşivi eklenmez. Tarama ve doğrulama logları repo dışında saklanır.
+Kaynak kodu deposuna kişisel SDK ayarı, özel anahtar, erişim belirteci, cihaz önbelleği veya ham fiyat arşivi eklenmez. Tarama ve doğrulama logları, öğrenci numaraları içeren akademik rapor ve kişisel hesap ekran görüntüleri repo dışında saklanır. README görselleri arayüz gösterimidir; üzerlerindeki tarihli fiyatlar ham veri akışı veya ayrı bir veri ürünü olarak sunulmaz.
 
 ## 9. Kontrol listesi
 
@@ -107,4 +112,7 @@ Kaynak kodu deposuna kişisel SDK ayarı, özel anahtar, erişim belirteci, ciha
 - [x] Release manifesti, APK imza durumu, ZIP ve ELF hizalama.
 - [x] Çevrimdışı fiyat/geçmiş testi.
 - [x] Önceki derleme güvenlik bildirimleri için sürüm sabitlemeleri ve güncel OSV doğrulaması.
-- [ ] Nihai yayımlama öncesi Git geçmişi, hassas bilgi ve erişim kontrolü.
+- [x] 17.12.2026 tarihli nihai yayımlama öncesi Git geçmişi, hassas bilgi ve erişim kontrolü.
+- [x] 29.12.2026 belge güncellemesi kapsamındaki üç README görselinin görsel gizlilik kontrolü.
+
+Bu liste tarihli kanıtları özetler; 29.12.2026 itibarıyla yeni OSV sorgusu, APK üretimi veya uygulama güvenlik denetimi yapıldığı anlamına gelmez.

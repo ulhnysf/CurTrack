@@ -1,4 +1,6 @@
-# CurTrack - Ortak Proje Sözleşmesi 
+# CurTrack - Ortak Proje Sözleşmesi
+
+Bu belgenin 1–15. bölümleri başlangıçta belirlenen ortak teknik sözleşmenin tarihsel kaydıdır. Görev dağılımı bir çalışma planıdır; tek başına gerçekleşen bireysel katkıların kanıtı değildir. Nihai çalışan uygulamada gerçekleşen kapsam, 29.12.2026 tarihli 16. bölümde ayrıca belgelenmiştir. Güncel doğrulama ve teslim durumu için [PROJECT_STATUS.md](PROJECT_STATUS.md) esas alınır.
 
 ## 1. Proje bilgileri
 
@@ -20,7 +22,7 @@
 
 ## 3. Görev dağılımı
 
-### 1. kişi
+### 1. kişi (başlangıçta planlanan görevler)
 
 - Arayüz ve kullanıcı deneyimi
 - Jetpack Compose
@@ -37,7 +39,7 @@
 - Tema ve navigasyon
 - Arayüz testleri
 
-### 2. kişi
+### 2. kişi (başlangıçta planlanan görevler)
 
 - biquote API entegrasyonu
 - Retrofit, OkHttp ve Gson
@@ -329,3 +331,23 @@ esas alınır.
 
 Ortak sözleşme değişiklikleri iki geliştiricinin
 onayından sonra uygulanır.
+
+## 16. Nihai uygulama kapsamı (29.12.2026 tarihli belge notu)
+
+Bu bölüm doğrulanan `a198fb6` uygulama ve derleme yapılandırmasındaki gerçekleşen kapsamı açıklar; yeni bir kod değişikliği veya ikinci bir ekip onayı beyanı değildir.
+
+| Alan | Nihai gerçekleşen kapsam |
+|---|---|
+| Kurlar | USD, EUR, GBP, JPY, CHF, CAD, AUD, QAR, SAR ve ZAR için TRY karşılığı; alış, satış, gösterge fiyatı ve günlük istatistikler |
+| Çevirici | TRY dahil 11 para birimi; USD bazlı normalize edilmiş orta fiyatlarla dönüşüm; aynı para birimine dönüşüm ve geçersiz giriş kontrolü |
+| Altın | Gram altın (TRY/gram), ons altın (USD/troy ons), çeyrek altın (TRY/adet); çeviriciye altın eklenmez |
+| Geçmiş grafikler | 10 kur ve 3 altın varlığı için 1G, 5G, 1A dönemleri; 39 varlık-dönem birleşimi; çizgi/alan ve nokta inceleme |
+| Veri zamanı | Pariteye özel gerçek fiyat zamanı, UTC günlük kayıtlar, geçersiz/geri giden veri kontrolü, doğrudan ve çapraz kur normalizasyonu |
+| Ağ ve çevrimdışı çalışma | HTTPS REST, kontrollü ön plan yenilemesi, kalıcı fiyat ve geçmiş önbelleği, altın ön hazırlığı, hata durumunda son geçerli kayıtların korunması |
+| Arayüz | Kurlar, Altın, Çevirici sekmeleri; arama, kalıcı favoriler, gündüz/gece temaları ve grafik ekranı |
+
+Nihai uygulamada CurrencyViewModel kur ve çevirici durumunu yönetir; GoldViewModel ile HistoryViewModel altın ve geçmiş veri durumlarını ayrıştırır. Repository ve domain katmanları ağ, kalıcı veri, doğrulama, normalizasyon ve hesaplamayı arayüzden ayırır. Geçersiz veya yetersiz geçmiş verisi için yapay fiyat/grafik üretilmez.
+
+Başlangıçtaki genişletme adaylarından dönüşüm geçmişi ayrı bir tamamlanmış özellik olarak sayılmaz. Bağımsız yedek API uygulanmamıştır. İlk çalıştırma tamamen çevrimdışıysa önbellek hazır olmayabilir; fiziksel cihaz testi ve imzalı release dağıtımı tamamlanmış olarak gösterilmez.
+
+Teknik doğrulama: [README.md](../README.md), [PROJECT_STATUS.md](PROJECT_STATUS.md) ve [SECURITY_REVIEW.md](SECURITY_REVIEW.md). Değişikliklerin tarihsel sırası: [CHANGELOG.md](CHANGELOG.md).

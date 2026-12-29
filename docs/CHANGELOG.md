@@ -2,7 +2,15 @@
 
 Bu dosyada projedeki önemli değişiklikler tutulur.
 
-## [Unreleased] - Nihai güvenlik ve doğrulama güncellemesi - 17.12.2026
+## 29.12.2026 - Dokümantasyon ve final teslim hazırlığı
+
+- README'ye 16.12.2026 tarihinde alınan Kurlar, Altın ve Çevirici ekran görüntüleri eklendi; görüntüler örnek arayüz gösterimidir, güncel piyasa verisi değildir.
+- PROJECT_STATUS belgesinde 17.12.2026 tarihli canlı sunumun tamamlandığı, fiziksel ve LMS PDF rapor teslimlerinin beklediği kaydedildi.
+- CONTRACT belgesinde başlangıç sözleşmesi korunarak nihai uygulama kapsamı ayrı bölümde açıklandı.
+- SECURITY_REVIEW belgesindeki yayımlama kontrolü tarihsel kanıtla eşleştirildi ve görsellerin herkese açık belge kapsamı açıklandı.
+- Uygulama kaynak kodu, derleme yapılandırması, bağımlılıklar ve önceki test sonuçları değiştirilmedi. Yeni derleme, cihaz testi veya OSV taraması yapıldığı iddia edilmez.
+
+## 17.12.2026 - Nihai güvenlik ve doğrulama güncellemesi (Tarihsel kayıt)
 
 Doğrulanan uygulama ve derleme yapılandırması referansı: `a198fb6`.
 
@@ -27,9 +35,9 @@ Doğrulanan uygulama ve derleme yapılandırması referansı: `a198fb6`.
 
 - GitHub deposu 17.12.2026 tarihinde herkese açık hale getirildi; depo görünürlüğü ve varsayılan main dalı GitHub üzerinden doğrulandı.
 
-### Kalan işler
+### O tarihte kalan işler
 
-- Sunum ve fiziksel rapor.
+- Sunum ve fiziksel rapor (17.12.2026 tarihli kayıt; son durum için yukarıdaki güncellemeyi okuyun).
 - Sürüm sabitlemeleri uyumlu AGP güncellemesiyle gereksiz hale geldiğinde kaldırılmalı; bir değişiklik yapılırsa tekrar doğrulanmalı.
 - Fiziksel ARM64 cihaz testi ve ayrı yedek API kapsamında doğrulama yapılmış sayılmaz.
 
