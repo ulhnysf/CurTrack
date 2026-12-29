@@ -10,6 +10,14 @@ Anlık döviz takip, döviz çevirici, altın fiyatları ve geçmiş fiyat grafi
 
 Gerçek CurTrack ekran görüntüleri, 16.12.2026 tarihli Pixel 8 Pro (API 36) emülatör doğrulamasından alınmıştır. Görüntülerdeki fiyatlar çekim anına aittir; güncel kur olarak kullanılmamalıdır. Veri sağlayıcısı: [biquote](https://biquote.io/).
 
+### Geçmiş fiyat grafikleri
+
+| USD/TRY — 1 ay (1A) | Gram altın — 1 ay (1A) |
+| :---: | :---: |
+| <img src="docs/screenshots/curtrack-doviz-grafik.webp" alt="USD/TRY ayrıntı ekranı: bir aylık alan grafiği ve dönem değişimi" width="300"> | <img src="docs/screenshots/curtrack-altin-grafik.webp" alt="Gram altın ayrıntı ekranı: bir aylık alan grafiği ve dönem değişimi" width="300"> |
+
+29.12.2026 tarihli gerçek uygulama ekranları. Her iki grafik de 30.11.2026–29.12.2026 kayıt aralığını (UTC) ve alan gösterimini örnekler. Görüntülerdeki fiyatlar çekim tarihine ait gösterge değerleridir.
+
 ## Projenin amacı
 
 Farklı para birimlerinin TRY karşılıklarını takip etmek, geçerli gösterge kurlarıyla dönüşüm yapmak ve geçmiş piyasa verisini anlaşılır bir mobil arayüzde incelemek. Bağlantı kesildiğinde son geçerli kayıtları korumak ve kullanıcının verinin güncelliğini değerlendirebilmesini sağlamak.
